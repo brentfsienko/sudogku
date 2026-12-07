@@ -154,7 +154,7 @@ export function RoomChatPanel({ chat, myRole, onClose }: Props) {
           onFocus={onInputFocus}
           placeholder="Type a message…"
           maxLength={120}
-          className="flex-1 rounded-md bg-[var(--surface-soft)] px-4 py-2 text-sm text-[var(--foreground)] placeholder:text-[var(--muted)] outline-none"
+          className="flex-1 rounded-md bg-[var(--surface-soft)] px-4 py-2 text-base text-[var(--foreground)] placeholder:text-[var(--muted)] outline-none"
         />
         <button
           type="button"

@@ -23,8 +23,9 @@ type Props = {
  * (that caused a full-page scroll jump on iOS). Background scroll is blocked
  * via touchmove on the overlay only.
  *
- * Positioned against the visual viewport so the composer stays above the
- * software keyboard.
+ * The overlay is sized to the visual viewport (the part of the screen not
+ * covered by the software keyboard) and the sheet is bottom-anchored in it,
+ * so the composer always sits just above the keys.
  */
 export function ChatSheet({ chat, myRole, onClose }: Props) {
   const [closing, setClosing] = useState(false);
@@ -32,16 +33,14 @@ export function ChatSheet({ chat, myRole, onClose }: Props) {
   const rootRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
-  const { inset: keyboardInset, visibleHeight } = useKeyboardInset();
+  const { visibleTop, visibleHeight, keyboardOpen } = useKeyboardInset();
 
+  // Bottom-anchored inside the visible area, so if the screen is very short
+  // the header gets clipped rather than the composer.
   const sheetHeight = Math.min(
     SHEET_MAX_H,
     Math.max(SHEET_MIN_H, visibleHeight - GAP * 2),
   );
-  const sheetBottom =
-    keyboardInset > 0
-      ? keyboardInset + GAP
-      : undefined;
 
   useEffect(() => {
     setMounted(true);
@@ -97,7 +96,8 @@ export function ChatSheet({ chat, myRole, onClose }: Props) {
   return createPortal(
     <div
       ref={rootRef}
-      className="fixed inset-0 z-[80] overscroll-none"
+      className="fixed inset-x-0 z-[80] overscroll-none"
+      style={{ top: visibleTop, height: visibleHeight }}
       role="dialog"
       aria-modal="true"
       aria-label="Chat"
@@ -111,11 +111,11 @@ export function ChatSheet({ chat, myRole, onClose }: Props) {
       <div
         className={`absolute inset-x-4 z-10 mx-auto flex max-w-md flex-col overflow-hidden rounded-lg bg-white shadow-xl ${closing ? "animate-sheet-down" : "animate-sheet-up"}`}
         style={{
-          bottom:
-            sheetBottom ?? "max(1rem, env(safe-area-inset-bottom, 0px))",
+          bottom: keyboardOpen
+            ? GAP
+            : "max(1rem, env(safe-area-inset-bottom, 0px))",
           height: sheetHeight,
           maxHeight: sheetHeight,
-          transition: "bottom 0.18s ease-out, height 0.18s ease-out, max-height 0.18s ease-out",
         }}
         onClick={(e) => e.stopPropagation()}
       >
