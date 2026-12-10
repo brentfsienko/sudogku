@@ -112,6 +112,11 @@ export function useLiveGame(opts: {
     [],
   );
 
+  const renameHost = useMutation(({ storage }, hostName: string) => {
+    const m = storage.get("meta");
+    if (m.get("hostName") !== hostName) m.update({ hostName });
+  }, []);
+
   const startGameMutation = useMutation(({ storage }, hostUserId: string) => {
     const m = storage.get("meta");
     if (m.get("hostId") !== hostUserId) return;
@@ -299,6 +304,20 @@ export function useLiveGame(opts: {
     const amHost = meta.hostId === self.id || (!meta.hostId && wantHost);
     if (amHost && !meta.puzzle) ensurePuzzle(opts.hostName, self.id);
   }, [self?.id, meta, wantHost, ensurePuzzle, opts.hostName]);
+
+  // Keep my shown name current: the profile can refresh from the DB after
+  // the room has already been joined with a cached (stale) name.
+  useEffect(() => {
+    if (opts.hostName && myPresence.name !== opts.hostName) {
+      updateMyPresence({ name: opts.hostName });
+    }
+  }, [opts.hostName, myPresence.name, updateMyPresence]);
+
+  useEffect(() => {
+    if (isHost && meta && opts.hostName && meta.hostName !== opts.hostName) {
+      renameHost(opts.hostName);
+    }
+  }, [isHost, meta, opts.hostName, renameHost]);
 
   // Dynamic role claiming: host is always player-1; non-hosts grab the first
   // unclaimed slot among player-2/3/4.  We use a ref to avoid infinite loops.

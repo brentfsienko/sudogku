@@ -13,7 +13,7 @@ import { PlayerBadge } from "@/components/PlayerBadge";
 import { DogAvatar } from "@/components/DogAvatar";
 import { ChevronLeftIcon, PawIcon } from "@/components/icons";
 import { LoadingPaws } from "@/app/play/page";
-import { getProfile, type Profile } from "@/lib/profile";
+import { getProfile, loadFreshProfile, type Profile } from "@/lib/profile";
 import { cellContributions } from "@/lib/game/engine";
 import {
   loadUserData,
@@ -69,7 +69,20 @@ function RoomRoute() {
   const seedMode = parseMode(search.get("m"));
   const needsConfirm = search.get("confirm") === "1";
   const fromName = search.get("from") ?? "Someone";
-  const [profile] = useState<Profile>(() => getProfile());
+  const [profile, setProfile] = useState<Profile>(() => getProfile());
+
+  // The cached profile can hold an old name (renamed on another device, or
+  // before the cache caught up); swap in the name saved in the DB.
+  useEffect(() => {
+    let active = true;
+    void loadFreshProfile().then((fresh) => {
+      if (active && fresh.username !== profile.username) setProfile(fresh);
+    });
+    return () => {
+      active = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Show confirmation gate before entering the Liveblocks room
   if (needsConfirm) {
@@ -214,6 +227,7 @@ function RoomInner({
           mode={game.controller?.snapshot.mode ?? seedMode}
           difficulty={game.controller?.snapshot.difficulty ?? seedDifficulty}
           allPlayers={game.allPlayers}
+          myRole={game.me.role}
           canStart={game.canStart}
           isFull={game.isFull}
           onStart={game.startGame}
@@ -419,6 +433,7 @@ function Lobby({
   mode,
   difficulty,
   allPlayers,
+  myRole,
   canStart,
   isFull,
   onStart,
@@ -431,6 +446,7 @@ function Lobby({
   mode: GameMode;
   difficulty: Difficulty;
   allPlayers: LivePlayer[];
+  myRole: LivePlayer["role"];
   canStart: boolean;
   isFull: boolean;
   onStart: () => void;
@@ -514,7 +530,9 @@ function Lobby({
         <div className="grid w-full grid-cols-2 gap-3">
           {slots.map((_, i) => {
             const player = allPlayers[i];
-            const isMe = player?.role === allPlayers[0]?.role && i === 0;
+            // Players are sorted by slot and the host is always slot 1, so
+            // compare roles — a guest who accepted an invite isn't first.
+            const isMe = player?.role === myRole;
             return (
               <div
                 key={i}

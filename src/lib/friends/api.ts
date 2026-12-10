@@ -148,17 +148,34 @@ export async function updateUsername(
 
   const sb = getSupabase();
   if (!sb) return { ok: false, error: "Not configured" };
-  const { error } = await sb
+  const { data: updated, error } = await sb
     .from("player_profiles")
     .update({
       username: clean,
       display_name: clean,
       updated_at: new Date().toISOString(),
     })
-    .eq("user_id", userId);
+    .eq("user_id", userId)
+    .select("user_id");
   if (error) {
     if (error.code === "23505") return { ok: false, error: "Username already taken." };
     return { ok: false, error: error.message };
+  }
+  // An update that matches no row "succeeds" without saving anything; create
+  // the profile row so the new name really lands in the DB.
+  if (!updated || updated.length === 0) {
+    const { error: insertError } = await sb.from("player_profiles").insert({
+      user_id: userId,
+      username: clean,
+      display_name: clean,
+      updated_at: new Date().toISOString(),
+    });
+    if (insertError) {
+      if (insertError.code === "23505") {
+        return { ok: false, error: "Username already taken." };
+      }
+      return { ok: false, error: insertError.message };
+    }
   }
   return { ok: true };
 }
@@ -415,6 +432,11 @@ export async function createGameInvite(
     status: "pending",
   });
   if (error) return { ok: false, error: error.message };
+
+  // Name the host by their saved profile, not whatever name the caller had
+  // cached, so a recent rename shows up in the invite.
+  const hostProfile = await fetchMyPublicProfile(hostId);
+  if (hostProfile?.username) hostName = hostProfile.username;
 
   // Fire-and-forget push notification to the guest
   const modeLabel = mode === "coop" ? "co-op" : "head-to-head";
