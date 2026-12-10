@@ -58,6 +58,8 @@ type Props = {
   onToggleChat?: () => void;
   /** Analytics mode for finish metric (solo / daily / multiplayer). */
   analyticsMode?: GameFinishMode;
+  /** Daily only: puzzle date, for the "where you land" time curve. */
+  dailyDate?: string;
   /** Called once when the game reaches a finished state. */
   streak?: number;
   savedBones?: number;
@@ -98,6 +100,7 @@ export function GameScreen({
   onToggleChat,
   onFinish,
   analyticsMode,
+  dailyDate,
   streak = 0,
   savedBones = 0,
   chat,
@@ -487,6 +490,7 @@ export function GameScreen({
           winBoneBonus={winBoneBonus}
           bonesFound={bonePlay.sessionBones}
           penaltySeconds={penaltySeconds > 0 ? penaltySeconds : undefined}
+          dailyDate={dailyDate}
         />
       )}
     </div>

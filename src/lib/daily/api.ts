@@ -224,3 +224,40 @@ export async function fetchLeaderboard(
 
   return [...solved, ...failed];
 }
+
+export type DailyDistribution = {
+  /** Other players with a solved time today (you are left out). */
+  count: number;
+  mean: number;
+  sd: number;
+  min: number;
+  max: number;
+  /** Share (0–1) of those players slower than `mySeconds`. */
+  betterThan: number | null;
+};
+
+/** Today's spread of solved daily times, for the results-screen curve. */
+export async function fetchDailyDistribution(
+  dateStr: string,
+  mySeconds: number,
+): Promise<DailyDistribution | null> {
+  try {
+    const session = (await getSupabase()?.auth.getSession())?.data.session;
+    const headers: Record<string, string> = {};
+    if (session?.access_token) {
+      headers.Authorization = `Bearer ${session.access_token}`;
+    }
+    const qs = new URLSearchParams({
+      date: dateStr,
+      t: String(Math.round(mySeconds)),
+    });
+    const res = await fetch(`/api/daily/distribution?${qs}`, {
+      headers,
+      cache: "no-store",
+    });
+    if (!res.ok) return null;
+    return (await res.json()) as DailyDistribution;
+  } catch {
+    return null;
+  }
+}

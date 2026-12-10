@@ -146,6 +146,7 @@ function DailyGame({
       streak={streak}
       savedBones={savedBones}
       analyticsMode="daily"
+      dailyDate={dateStr}
       onExit={handleExit}
       onAbandon={abandonAndExit}
       // No rematch for daily — the overlay will only show the Home button.

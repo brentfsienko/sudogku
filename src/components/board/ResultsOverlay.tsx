@@ -7,6 +7,7 @@ import { formatTime } from "@/lib/game/scoring";
 import { BoneIcon } from "@/components/BoneIcon";
 import { DogAvatar } from "@/components/DogAvatar";
 import { playerColor } from "@/lib/theme/dogs";
+import { DailyTimeCurve } from "./DailyTimeCurve";
 
 type Player = { name: string; dogId: string; role: PlayerRole };
 
@@ -26,6 +27,8 @@ type Props = {
   winBoneBonus?: number;
   /** Total time penalty added (daily only). When set, shows a "Time penalty" row. */
   penaltySeconds?: number;
+  /** Daily only: puzzle date, to show where your time lands among today's. */
+  dailyDate?: string;
 };
 
 function StatRow({ label, value }: { label: string; value: string }) {
@@ -51,6 +54,7 @@ export function ResultsOverlay({
   bonesFound = 0,
   winBoneBonus = 0,
   penaltySeconds,
+  dailyDate,
 }: Props) {
   const contrib = cellContributions(snapshot.puzzle, snapshot.solution, snapshot.cells);
 
@@ -96,7 +100,7 @@ export function ResultsOverlay({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-5 backdrop-blur-sm animate-float-in">
-      <div className="animate-pop w-full max-w-sm rounded-lg bg-[var(--surface)] p-6 shadow-2xl">
+      <div className="animate-pop max-h-full w-full max-w-sm overflow-y-auto rounded-lg bg-[var(--surface)] p-6 shadow-2xl">
         <div className="flex flex-col items-center gap-2 text-center">
           <DogAvatar dogId={heroDogId} size={88} ringColor={heroRing} />
           <h2 className="font-display text-2xl font-extrabold text-[var(--foreground)]">
@@ -135,6 +139,10 @@ export function ResultsOverlay({
             </div>
           )}
         </div>
+
+        {dailyDate && solved && (
+          <DailyTimeCurve dateStr={dailyDate} mySeconds={elapsedSeconds} />
+        )}
 
         {opponent && (
           <div className="mt-4 space-y-2">
