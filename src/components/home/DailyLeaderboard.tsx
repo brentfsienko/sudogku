@@ -10,6 +10,7 @@ import { fetchMyPublicProfile } from "@/lib/friends/api";
 import { DogAvatar } from "@/components/DogAvatar";
 import type { Friend } from "@/lib/friends/types";
 import type { PublicProfile } from "@/lib/friends/types";
+import { DailyResultSheet } from "./DailyResultSheet";
 
 type Props = {
   friends: Friend[];
@@ -38,6 +39,7 @@ function LeaderboardRow({
   profile,
   isLast,
   isFailed,
+  onOpen,
 }: {
   entry: DailyLeaderboardEntry;
   rank: number | null;
@@ -45,6 +47,8 @@ function LeaderboardRow({
   profile: PublicProfile | undefined;
   isLast: boolean;
   isFailed: boolean;
+  /** Set on your own row: tap to see your stats for this puzzle. */
+  onOpen?: () => void;
 }) {
   const name = profile?.username ?? (isMe ? "You" : "Unknown");
   const dogId = profile?.dogId ?? "golden";
@@ -52,7 +56,21 @@ function LeaderboardRow({
 
   return (
     <li
-      className={`flex items-center gap-3 px-4 py-3 ${!isLast ? "border-b border-[var(--border)]" : ""} ${isMe ? "bg-[var(--primary-soft)]" : ""}`}
+      className={`flex items-center gap-3 px-4 py-3 ${!isLast ? "border-b border-[var(--border)]" : ""} ${isMe ? "bg-[var(--primary-soft)]" : ""} ${onOpen ? "cursor-pointer active:brightness-95" : ""}`}
+      onClick={onOpen}
+      onKeyDown={
+        onOpen
+          ? (e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                onOpen();
+              }
+            }
+          : undefined
+      }
+      role={onOpen ? "button" : undefined}
+      tabIndex={onOpen ? 0 : undefined}
+      aria-label={onOpen ? "See your stats for this puzzle" : undefined}
     >
       {/* Rank / failure indicator */}
       <span className="w-6 shrink-0 text-center text-base leading-none">
@@ -92,6 +110,11 @@ function LeaderboardRow({
           {formatDurationExact(entry.elapsedSeconds)}
         </span>
       )}
+      {onOpen && (
+        <svg viewBox="0 0 20 20" fill="currentColor" className="-mr-1 h-4 w-4 shrink-0 text-[var(--primary)]" aria-hidden>
+          <path fillRule="evenodd" d="M7.21 14.77a.75.75 0 01.02-1.06L11.168 10 7.23 6.29a.75.75 0 111.04-1.08l4.5 4.25a.75.75 0 010 1.08l-4.5 4.25a.75.75 0 01-1.06-.02z" clipRule="evenodd" />
+        </svg>
+      )}
     </li>
   );
 }
@@ -104,6 +127,7 @@ export function DailyLeaderboard({ friends, myId, initialDate }: Props) {
   const [loading, setLoading] = useState(true);
   const [reloadToken, setReloadToken] = useState(0);
   const [syncHint, setSyncHint] = useState<string | null>(null);
+  const [statsOpen, setStatsOpen] = useState(false);
 
   const friendIds = friends.map((f) => f.userId);
 
@@ -170,6 +194,9 @@ export function DailyLeaderboard({ friends, myId, initialDate }: Props) {
 
   const solvedEntries = entries.filter((e) => e.solved);
   const failedEntries = entries.filter((e) => !e.solved);
+  const myEntry = entries.find((e) => e.userId === myId) ?? null;
+  const myRankIdx = solvedEntries.findIndex((e) => e.userId === myId);
+  const openMine = () => setStatsOpen(true);
   const missingMine =
     !loading &&
     viewingDate === today &&
@@ -248,6 +275,7 @@ export function DailyLeaderboard({ friends, myId, initialDate }: Props) {
                 profile={profiles.get(entry.userId)}
                 isLast={i === entries.length - 1}
                 isFailed={false}
+                onOpen={entry.userId === myId ? openMine : undefined}
               />
             ))}
 
@@ -269,11 +297,22 @@ export function DailyLeaderboard({ friends, myId, initialDate }: Props) {
                 profile={profiles.get(entry.userId)}
                 isLast={i === failedEntries.length - 1}
                 isFailed={true}
+                onOpen={entry.userId === myId ? openMine : undefined}
               />
             ))}
           </ul>
         )}
       </div>
+
+      {statsOpen && myEntry && (
+        <DailyResultSheet
+          entry={myEntry}
+          dateStr={viewingDate}
+          rank={myRankIdx >= 0 ? myRankIdx : null}
+          solvedCount={solvedEntries.length}
+          onClose={() => setStatsOpen(false)}
+        />
+      )}
     </div>
   );
 }

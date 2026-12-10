@@ -10,7 +10,8 @@ const PAD_X = 10;
 const TOP = 22; // room for the "You" label above the peak
 const BASE = 100; // baseline y
 const SAMPLES = 96;
-const MIN_PLAYERS = 3;
+// With one other time there's no spread to draw; from two on, show the curve.
+const MIN_PLAYERS = 2;
 const TICK_STEPS = [10, 15, 30, 60, 120, 180, 300, 600, 900, 1800, 3600];
 
 type Props = {

@@ -23,7 +23,8 @@ import {
   getDailyPuzzle,
   getPSTDate,
 } from "@/lib/daily/puzzle";
-import { submitDailyResult } from "@/lib/daily/api";
+import { fetchMyDailyResult, submitDailyResult } from "@/lib/daily/api";
+import { DailyTimeCurve } from "@/components/board/DailyTimeCurve";
 import { saveDailyResultLocal } from "@/lib/daily/local";
 import { useDailyCompletion } from "@/lib/daily/useDailyCompletion";
 import { DailyLeaderboard } from "@/components/home/DailyLeaderboard";
@@ -213,6 +214,20 @@ function DailyInner() {
   const [friends, setFriends] = useState<Friend[]>([]);
   const { complete, loading: checkingDone } = useDailyCompletion(dateStr);
   const [gate, setGate] = useState<"wait" | "play" | "done">("wait");
+  const [myTime, setMyTime] = useState<number | null>(null);
+
+  // Reopening a finished daily lands on the leaderboard: show the time curve
+  // there too, from your saved result.
+  useEffect(() => {
+    if (gate !== "done") return;
+    let active = true;
+    void fetchMyDailyResult(dateStr).then((r) => {
+      if (active && r?.solved && r.elapsedSeconds > 0) setMyTime(r.elapsedSeconds);
+    });
+    return () => {
+      active = false;
+    };
+  }, [gate, dateStr]);
 
   useEffect(() => {
     if (gate !== "wait" || checkingDone) return;
@@ -263,6 +278,11 @@ function DailyInner() {
               Done
             </button>
           </div>
+          {myTime != null && (
+            <div className="mb-4 rounded-lg bg-[var(--surface)] px-4 pb-4 pt-1 shadow-sm">
+              <DailyTimeCurve dateStr={dateStr} mySeconds={myTime} />
+            </div>
+          )}
           <DailyLeaderboard
             friends={friends}
             myId={userId ?? ""}
