@@ -1,10 +1,14 @@
--- Rebuild day streaks from recorded games + daily results (Pacific calendar).
--- Never lowers solo.streak or solo.bestStreak.
--- Run this entire file in the Supabase SQL editor.
+-- Preview only. Does not UPDATE or DELETE user_data.
+-- The last SELECT always returns one row so the SQL editor has something to show.
+--
+-- 1. Run this file and check user_data_rows / would_change / changes.
+-- 2. If that list looks right, run supabase/apply_streak_backfill.sql.
 
-begin;
+drop table if exists pg_temp._streak_play_days;
+drop table if exists pg_temp._streak_runs;
+drop table if exists pg_temp._streak_repair;
 
-create temporary table if not exists _streak_play_days on commit drop as
+create temporary table _streak_play_days as
 select distinct
   ud.user_id,
   (timezone(
@@ -14,12 +18,20 @@ select distinct
 from public.user_data ud
 cross join lateral jsonb_array_elements(coalesce(ud.data->'history', '[]'::jsonb)) h
 where (h->>'t') ~ '^[0-9]+(\.[0-9]+)?$'
+  and (h->>'t')::double precision > 1000000000000
+  and not (
+    coalesce(h->>'mode', 'solo') = 'solo'
+    and coalesce(h->>'daily', 'false') in ('false', '')
+    and coalesce(nullif(h->>'squares', ''), '0') = '0'
+    and coalesce(nullif(h->>'mistakes', ''), '0') = '0'
+    and coalesce(h->>'opponentName', '') = ''
+  )
 union
 select dr.user_id, dr.puzzle_date
 from public.daily_results dr;
 
-create temporary table if not exists _streak_runs on commit drop as
-with ordered as (
+create temporary table _streak_runs as
+with ordered_days as (
   select
     user_id,
     d,
@@ -32,7 +44,7 @@ grouped as (
     d,
     sum(case when prev is null or d - prev > 1 then 1 else 0 end)
       over (partition by user_id order by d) as grp
-  from ordered
+  from ordered_days
 )
 select
   user_id,
@@ -43,8 +55,8 @@ select
 from grouped
 group by user_id, grp;
 
-create temporary table if not exists _streak_repair on commit drop as
-with best as (
+create temporary table _streak_repair as
+with best_run as (
   select
     user_id,
     max(len) as best_streak,
@@ -52,16 +64,19 @@ with best as (
   from _streak_runs
   group by user_id
 ),
-trailing as (
+current_run as (
   select r.user_id, r.len as streak, r.end_d as last_day
   from _streak_runs r
-  join best b on b.user_id = r.user_id and r.end_d = b.last_day
+  join best_run b on b.user_id = r.user_id and r.end_d = b.last_day
 )
 select
   ud.user_id,
   coalesce((ud.data->'solo'->>'streak')::int, 0) as old_streak,
   coalesce((ud.data->'solo'->>'bestStreak')::int, 0) as old_best,
   nullif(ud.data->'solo'->>'lastPlayedDate', '') as old_last,
+  coalesce(t.streak, 0) as history_streak,
+  coalesce(b.best_streak, 0) as history_best,
+  to_char(t.last_day, 'YYYY-MM-DD') as history_last,
   greatest(
     coalesce((ud.data->'solo'->>'streak')::int, 0),
     coalesce(t.streak, 0)
@@ -77,60 +92,52 @@ select
   case
     when t.last_day is null then nullif(ud.data->'solo'->>'lastPlayedDate', '')
     when nullif(ud.data->'solo'->>'lastPlayedDate', '') is null
-      then t.last_day::text
-    when (ud.data->'solo'->>'lastPlayedDate')::date = t.last_day + 1
-      then t.last_day::text
-    when (ud.data->'solo'->>'lastPlayedDate')::date < t.last_day
-      then t.last_day::text
+      then to_char(t.last_day, 'YYYY-MM-DD')
+    when nullif(ud.data->'solo'->>'lastPlayedDate', '') ~ '^\d{4}-\d{2}-\d{2}$'
+      and (ud.data->'solo'->>'lastPlayedDate')::date = t.last_day + 1
+      then to_char(t.last_day, 'YYYY-MM-DD')
+    when nullif(ud.data->'solo'->>'lastPlayedDate', '') ~ '^\d{4}-\d{2}-\d{2}$'
+      and (ud.data->'solo'->>'lastPlayedDate')::date < t.last_day
+      then to_char(t.last_day, 'YYYY-MM-DD')
     else ud.data->'solo'->>'lastPlayedDate'
   end as new_last
 from public.user_data ud
-left join trailing t on t.user_id = ud.user_id
-left join best b on b.user_id = ud.user_id;
+left join current_run t on t.user_id = ud.user_id
+left join best_run b on b.user_id = ud.user_id;
 
--- Preview
 select
-  u.email,
-  r.old_streak,
-  r.new_streak,
-  r.old_best,
-  r.new_best,
-  r.old_last,
-  r.new_last
-from _streak_repair r
-join auth.users u on u.id = r.user_id
-where
-  r.new_streak is distinct from r.old_streak
-  or r.new_best is distinct from r.old_best
-  or r.new_last is distinct from r.old_last
-order by r.new_streak - r.old_streak desc, u.email;
-
--- Apply
-update public.user_data ud
-set
-  data = jsonb_set(
-    jsonb_set(
-      jsonb_set(
-        coalesce(ud.data, '{}'::jsonb),
-        '{solo,streak}',
-        to_jsonb(r.new_streak)
+  (select count(*) from public.user_data) as user_data_rows,
+  (select count(*) from _streak_play_days) as play_day_rows,
+  (select count(*) from _streak_repair) as accounts_scanned,
+  (
+    select count(*)
+    from _streak_repair r
+    where r.history_streak > r.old_streak
+      or r.history_best > r.old_best
+  ) as history_says_higher,
+  (
+    select count(*)
+    from _streak_repair r
+    where r.new_streak is distinct from r.old_streak
+      or r.new_best is distinct from r.old_best
+      or r.new_last is distinct from r.old_last
+  ) as would_change,
+  (
+    select coalesce(
+      json_agg(
+        json_build_object(
+          'email', u.email,
+          'stored_streak', r.old_streak,
+          'history_streak', r.history_streak,
+          'stored_best', r.old_best,
+          'history_best', r.history_best,
+          'stored_last', r.old_last,
+          'history_last', r.history_last
+        )
+        order by u.email
       ),
-      '{solo,bestStreak}',
-      to_jsonb(r.new_best)
-    ),
-    '{solo,lastPlayedDate}',
-    case
-      when r.new_last is null then 'null'::jsonb
-      else to_jsonb(r.new_last)
-    end
-  ),
-  updated_at = now()
-from _streak_repair r
-where ud.user_id = r.user_id
-  and (
-    r.new_streak is distinct from r.old_streak
-    or r.new_best is distinct from r.old_best
-    or r.new_last is distinct from r.old_last
-  );
-
-commit;
+      '[]'::json
+    )
+    from _streak_repair r
+    join auth.users u on u.id = r.user_id
+  ) as snapshot;
