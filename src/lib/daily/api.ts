@@ -2,7 +2,7 @@
 
 import { getSupabase } from "@/lib/supabase/client";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { getDailyPuzzle } from "@/lib/daily/puzzle";
+import { getDailyPuzzle, getPSTDate } from "@/lib/daily/puzzle";
 import { loadDailyResultLocal } from "@/lib/daily/local";
 
 export type DailyLeaderboardEntry = {
@@ -236,8 +236,67 @@ export type DailyDistribution = {
   betterThan: number | null;
 };
 
-/** Today's spread of solved daily times, for the results-screen curve. */
-export async function fetchDailyDistribution(
+type DistributionCacheEntry = {
+  at: number;
+  promise: Promise<DailyDistribution | null>;
+  /** Set once the request resolves, so the curve can render without waiting. */
+  value?: DailyDistribution | null;
+};
+
+const distributionCache = new Map<string, DistributionCacheEntry>();
+/** Today's numbers move as people finish; past days don't. */
+const TODAY_TTL_MS = 60_000;
+
+function distributionKey(dateStr: string, mySeconds: number) {
+  return `${dateStr}:${Math.round(mySeconds)}`;
+}
+
+function isFresh(entry: DistributionCacheEntry, dateStr: string) {
+  return dateStr < getPSTDate() || Date.now() - entry.at < TODAY_TTL_MS;
+}
+
+/** Already-loaded curve data, if any, for an instant render. */
+export function peekDailyDistribution(
+  dateStr: string,
+  mySeconds: number,
+): DailyDistribution | undefined {
+  const entry = distributionCache.get(distributionKey(dateStr, mySeconds));
+  if (!entry || !isFresh(entry, dateStr)) return undefined;
+  return entry.value ?? undefined;
+}
+
+/**
+ * Today's spread of solved daily times, for the "where you land" curve.
+ * Cached per date and time (shared in-flight requests too), so preloading
+ * from the leaderboard makes opening the curve instant.
+ */
+export function fetchDailyDistribution(
+  dateStr: string,
+  mySeconds: number,
+): Promise<DailyDistribution | null> {
+  const key = distributionKey(dateStr, mySeconds);
+  const cached = distributionCache.get(key);
+  if (cached && isFresh(cached, dateStr)) return cached.promise;
+
+  const entry: DistributionCacheEntry = {
+    at: Date.now(),
+    promise: requestDailyDistribution(dateStr, mySeconds),
+  };
+  distributionCache.set(key, entry);
+  void entry.promise.then((value) => {
+    // Don't keep failures around; the next open retries.
+    if (value) entry.value = value;
+    else if (distributionCache.get(key) === entry) distributionCache.delete(key);
+  });
+  return entry.promise;
+}
+
+/** Warm the cache ahead of time (e.g. when the leaderboard shows your row). */
+export function prefetchDailyDistribution(dateStr: string, mySeconds: number) {
+  if (mySeconds > 0) void fetchDailyDistribution(dateStr, mySeconds);
+}
+
+async function requestDailyDistribution(
   dateStr: string,
   mySeconds: number,
 ): Promise<DailyDistribution | null> {

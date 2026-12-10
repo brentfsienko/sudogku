@@ -45,28 +45,35 @@ export async function GET(request: Request) {
 
   const auth = request.headers.get("authorization") ?? "";
   const token = auth.startsWith("Bearer ") ? auth.slice(7) : null;
-  const userId = token ? await verifyAccessToken(token) : null;
 
   const query = new URLSearchParams({
-    select: "elapsed_seconds",
+    select: "user_id,elapsed_seconds",
     puzzle_date: `eq.${date}`,
     solved: "eq.true",
     elapsed_seconds: "gt.0",
     limit: String(MAX_ROWS),
   });
-  if (userId) query.set("user_id", `neq.${userId}`);
 
-  const res = await fetch(`${url}/rest/v1/daily_results?${query}`, {
-    headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` },
-    cache: "no-store",
-  });
+  // Look up who's asking and read the times at the same time, then drop the
+  // caller's own row in memory — one round trip instead of two in a row.
+  const [userId, res] = await Promise.all([
+    token ? verifyAccessToken(token) : Promise.resolve(null),
+    fetch(`${url}/rest/v1/daily_results?${query}`, {
+      headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` },
+      cache: "no-store",
+    }),
+  ]);
   if (!res.ok) {
     console.error("[daily/distribution] read failed", res.status, await res.text());
     return NextResponse.json({ error: "Read failed" }, { status: 502 });
   }
 
-  const rows = (await res.json()) as Array<{ elapsed_seconds: number }>;
+  const rows = (await res.json()) as Array<{
+    user_id: string;
+    elapsed_seconds: number;
+  }>;
   const times = rows
+    .filter((r) => !userId || r.user_id !== userId)
     .map((r) => Number(r.elapsed_seconds))
     .filter((t) => Number.isFinite(t) && t > 0);
 

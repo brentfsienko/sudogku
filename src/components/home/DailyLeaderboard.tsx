@@ -1,7 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { fetchLeaderboard, ensureDailyResultSynced, type DailyLeaderboardEntry } from "@/lib/daily/api";
+import {
+  fetchLeaderboard,
+  ensureDailyResultSynced,
+  prefetchDailyDistribution,
+  type DailyLeaderboardEntry,
+} from "@/lib/daily/api";
 import { getPSTDate } from "@/lib/daily/puzzle";
 import { loadDailyResultLocal } from "@/lib/daily/local";
 import { formatDurationExact } from "@/lib/stats/progress";
@@ -164,6 +169,10 @@ export function DailyLeaderboard({ friends, myId, initialDate }: Props) {
         const p = friendProfiles[i];
         if (p) profileMap.set(f.userId, p);
       });
+
+      // Preload your time curve so tapping your row opens it instantly.
+      const mine = results.find((e) => e.userId === myId);
+      if (mine?.solved) prefetchDailyDistribution(viewingDate, mine.elapsedSeconds);
 
       setEntries(results);
       setProfiles(profileMap);

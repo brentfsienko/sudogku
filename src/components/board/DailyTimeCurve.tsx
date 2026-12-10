@@ -1,7 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { fetchDailyDistribution, type DailyDistribution } from "@/lib/daily/api";
+import {
+  fetchDailyDistribution,
+  peekDailyDistribution,
+  type DailyDistribution,
+} from "@/lib/daily/api";
 import { formatTime } from "@/lib/game/scoring";
 
 const W = 320;
@@ -32,11 +36,12 @@ function tickLabel(s: number) {
 
 /**
  * Normal curve fit to today's solved daily times, with a marker where you
- * landed. Left is faster. The percentage is from the actual times, not the fit.
+ * landed. Right is faster. The percentage is from the actual times, not the fit.
  */
 export function DailyTimeCurve({ dateStr, mySeconds }: Props) {
+  // Preloaded data (e.g. from the leaderboard) renders right away.
   const [dist, setDist] = useState<DailyDistribution | null | "loading">(
-    "loading",
+    () => peekDailyDistribution(dateStr, mySeconds) ?? "loading",
   );
 
   useEffect(() => {
@@ -71,7 +76,8 @@ export function DailyTimeCurve({ dateStr, mySeconds }: Props) {
   const lo = Math.max(0, Math.min(mean - 3 * sd, mySeconds - sd * 0.5));
   const hi = Math.max(mean + 3 * sd, mySeconds + sd * 0.5);
 
-  const xOf = (s: number) => PAD_X + ((s - lo) / (hi - lo)) * (W - PAD_X * 2);
+  // Faster times on the right, slower on the left.
+  const xOf = (s: number) => W - PAD_X - ((s - lo) / (hi - lo)) * (W - PAD_X * 2);
   const yOf = (s: number) => BASE - normalPdf(s, mean, sd) * (BASE - TOP);
 
   const pts: Array<[number, number]> = [];
@@ -86,8 +92,8 @@ export function DailyTimeCurve({ dateStr, mySeconds }: Props) {
 
   const meX = xOf(mySeconds);
   const meY = yOf(mySeconds);
-  // Players you beat: everything slower, to the right of you.
-  const beatPts = pts.filter(([x]) => x >= meX);
+  // Players you beat: everything slower, to the left of you.
+  const beatPts = pts.filter(([x]) => x <= meX);
   const beatArea =
     `M${meX.toFixed(1)},${BASE} L${meX.toFixed(1)},${meY.toFixed(1)} ` +
     beatPts.map(([x, y]) => `L${x.toFixed(1)},${y.toFixed(1)}`).join(" ") +
@@ -100,11 +106,7 @@ export function DailyTimeCurve({ dateStr, mySeconds }: Props) {
 
   const pct = dist.betterThan == null ? null : Math.round(dist.betterThan * 100);
   const headline =
-    pct == null
-      ? null
-      : pct >= 100
-        ? "Faster than everyone today!"
-        : `Faster than ${pct}% of today's players`;
+    pct == null ? null : `Faster than ${pct}% of all other players`;
 
   // Keep the "You" label inside the chart near the edges.
   const labelAnchor = meX < 40 ? "start" : meX > W - 40 ? "end" : "middle";
@@ -177,10 +179,10 @@ export function DailyTimeCurve({ dateStr, mySeconds }: Props) {
           You
         </text>
         <text x={PAD_X} y={H - 2} fontSize={9} fill="var(--muted)">
-          ← faster
+          ← slower
         </text>
         <text x={W - PAD_X} y={H - 2} fontSize={9} fill="var(--muted)" textAnchor="end">
-          slower →
+          faster →
         </text>
       </svg>
       {headline && (
