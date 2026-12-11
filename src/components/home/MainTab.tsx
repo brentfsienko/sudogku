@@ -19,6 +19,14 @@ import { StartGameSheet } from "@/components/home/StartGameSheet";
 import { DogGreetingBubble } from "@/components/home/DogGreetingBubble";
 import { StreakBonePill } from "@/components/home/StreakBonePill";
 import { DailySection } from "@/components/home/DailySection";
+import { HungerMeter } from "@/components/home/HungerMeter";
+import { FeedButton } from "@/components/home/FeedButton";
+import {
+  feedPupState,
+  pupFedLine,
+  pupHungerLine,
+  pupStatus,
+} from "@/lib/pup/hunger";
 import { PawIcon, UsersIcon } from "@/components/icons";
 import { createGameInvite } from "@/lib/friends/api";
 import type { PublicProfile } from "@/lib/friends/types";
@@ -33,9 +41,17 @@ import { liveStreak, type UserData } from "@/lib/stats/types";
 const PLAY_HEADER_HEIGHT =
   "calc(env(safe-area-inset-top) + 1.75rem + 2.75rem + 0.75rem)";
 
+/** Sky band between the title and the white sheet; the pup's head sits on its edge. */
+const PUP_SADDLE_HEIGHT = "7rem";
+
+/** Pup head size on the Play tab (2× the old 128px; native size of the art). */
+const PUP_SIZE = 256;
+
+/** How far the head box reaches above the sheet edge (rest hangs below). */
+const PUP_ABOVE_EDGE = 148;
+
 /** Min height for white sheet so it reaches the nav when content is short. */
-const PLAY_SHEET_MIN_HEIGHT =
-  "calc(var(--app-height, 100dvh) - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 1.75rem - 2.75rem - 0.75rem - 3.25rem - 3.5rem)";
+const PLAY_SHEET_MIN_HEIGHT = `calc(var(--app-height, 100dvh) - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 1.75rem - 2.75rem - 0.75rem - ${PUP_SADDLE_HEIGHT} - 3.5rem)`;
 
 type Props = {
   data: UserData;
@@ -64,9 +80,9 @@ function PlayRow({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="flex w-full items-center gap-3 rounded-md bg-[var(--list-panel)] px-4 py-3 text-left transition active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-55"
+      className="px-panel px-press flex w-full items-center gap-3 bg-[var(--list-panel)] px-4 py-3 text-left disabled:cursor-not-allowed disabled:opacity-55"
     >
-      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md bg-[var(--primary-soft)] text-[var(--primary)]">
+      <div className="flex h-12 w-12 shrink-0 items-center justify-center bg-[var(--primary-soft)] text-[var(--primary)]">
         {icon}
       </div>
       <div className="min-w-0 flex-1">
@@ -75,7 +91,7 @@ function PlayRow({
         </p>
         <p className="text-xs text-[var(--muted)]">{subtitle}</p>
       </div>
-      <span className="shrink-0 rounded border border-[var(--border)] bg-white px-3 py-1 text-[11px] font-bold text-[var(--foreground)]">
+      <span className="px-chip shrink-0 px-2.5 py-1.5">
         {disabled ? "Offline" : "Start"}
       </span>
     </button>
@@ -105,6 +121,9 @@ export function MainTab({
     { kind: "multiplayer" }
   > | null>(null);
   const [greetingReopenToken, setGreetingReopenToken] = useState(0);
+  const [pupReaction, setPupReaction] = useState<{ text: string; token: number } | null>(
+    null,
+  );
   const readySent = useRef(false);
 
   const streak = liveStreak(readyData?.solo ?? data.solo);
@@ -112,6 +131,12 @@ export function MainTab({
   // Wait for stats (+ username reconcile) before painting name-bearing lists
   // or wallet/streak — avoids emptyUserData / local-first flashes.
   const statsReady = !userData.loading && !!readyData;
+  const pup = pupStatus(readyData?.pup);
+  const hungerLine = statsReady
+    ? pupHungerLine(pup, userData.user?.id ?? "guest")
+    : null;
+  const pupLook =
+    pup.phase === "dying" ? "pup-dying" : pup.phase === "ill" ? "pup-ill" : "";
 
   useEffect(() => {
     if (!statsReady || readySent.current || !onReady) return;
@@ -196,6 +221,12 @@ export function MainTab({
     router.push(`/game/${code}?host=1&m=${mode}&d=${difficulty}`);
   }
 
+  function handleFed() {
+    // Pre-feed state from this render, plus the notch the feed just added.
+    const after = pupStatus(feedPupState(readyData?.pup));
+    setPupReaction((r) => ({ text: pupFedLine(after), token: (r?.token ?? 0) + 1 }));
+  }
+
   const isRefreshing = ptrState === "refreshing";
   // Bone is pinned — only opacity changes. Sheet moves to reveal/cover it.
   const boneOpacity = Math.min(1, progress * 1.4);
@@ -213,9 +244,8 @@ export function MainTab({
       <div
         className="pointer-events-none absolute inset-x-0 z-[15] flex justify-center"
         style={{
-          /* Center the 32 px bone in the dog-saddle zone (3.25 rem tall) that
-             sits between the header bottom and the white card top.
-             Bone top = PLAY_HEADER_HEIGHT + (3.25rem - 2rem) / 2 ≈ header + 0.625rem */
+          /* 32 px bone just under the title, in the sky band above the pup.
+             The pup, bubble and meter slide down past it while pulling. */
           top: `calc(${PLAY_HEADER_HEIGHT} + 0.625rem)`,
           opacity: boneOpacity,
           transition: snapping ? "opacity 0.4s ease" : "none",
@@ -256,62 +286,111 @@ export function MainTab({
           className="relative flex flex-col"
           style={{ ...sheetMotion, paddingTop: PLAY_HEADER_HEIGHT }}
         >
-          {/* Dog saddle — sheet edge only; no negative margin into title zone */}
-          <div className="relative h-[3.25rem] shrink-0">
-            <div className="pointer-events-none absolute bottom-0 left-3 z-[60] translate-y-1/2 sm:left-5">
+          {/* Dog saddle — sky band above the sheet; the pup's head sits on its edge */}
+          <div className="relative shrink-0" style={{ height: PUP_SADDLE_HEIGHT }}>
+            <div
+              className="pointer-events-none absolute left-1 z-[60] sm:left-3"
+              style={{
+                top: `calc(100% - ${PUP_ABOVE_EDGE}px)`,
+                width: PUP_SIZE,
+                height: PUP_SIZE,
+              }}
+            >
               {/* Hold space until profile is loaded so we never flash the default golden pup. */}
               {userData.loading || !userData.data ? (
                 <span
                   className="block"
-                  style={{ width: 128, height: 128 }}
+                  style={{ width: PUP_SIZE, height: PUP_SIZE }}
                   aria-hidden
                 />
               ) : (
                 <button
                   type="button"
-                  className="pointer-events-auto block rounded-full active:scale-[0.98]"
+                  className="pointer-events-none relative block active:scale-[0.98]"
                   onClick={() => setGreetingReopenToken((n) => n + 1)}
                   aria-label="Show pup message"
                 >
-                  <DogAvatar
-                    dogId={userData.data.profile.dogId}
-                    username={userData.data.profile.username}
-                    email={userData.user?.email}
-                    userData={userData.data}
-                    size={128}
-                    bare
+                  <span
+                    className={`block ${pupLook}`}
+                    style={{ transformOrigin: "50% 75%" }}
+                  >
+                    <DogAvatar
+                      dogId={userData.data.profile.dogId}
+                      username={userData.data.profile.username}
+                      email={userData.user?.email}
+                      userData={userData.data}
+                      size={PUP_SIZE}
+                      bare
+                    />
+                  </span>
+                  {/* Tap target is the head only, not the art's empty corners */}
+                  <span
+                    className="pointer-events-auto absolute inset-[20%] rounded-full"
+                    aria-hidden
                   />
                 </button>
               )}
-              {!userData.loading && userData.user && userData.data && (
+              {!userData.loading && userData.data && (
                 <DogGreetingBubble
-                  userId={userData.user.id}
+                  userId={userData.user?.id ?? null}
                   reopenToken={greetingReopenToken}
+                  hungerLine={hungerLine}
+                  reaction={pupReaction}
                 />
               )}
             </div>
           </div>
 
           <div className="relative">
-            <div className="pointer-events-none absolute right-1.5 top-0 z-50 -translate-y-1/2 sm:right-3">
-              {statsReady ? (
-                <StreakBonePill
-                  streak={streak}
-                  bones={bones}
-                  className="pointer-events-auto"
-                />
-              ) : (
-                <div
-                  className="h-11 w-[9.5rem] animate-pulse rounded-md bg-[var(--foreground)]/25"
-                  aria-hidden
-                />
-              )}
+            {/* Hunger meter stacked on the streak/bones counter, centered on the sheet edge */}
+            <div className="pointer-events-none absolute right-1.5 top-0 z-50 sm:right-3">
+              <div className="relative -translate-y-1/2">
+                {statsReady ? (
+                  <>
+                    <HungerMeter
+                      level={pup.level}
+                      phase={pup.phase}
+                      className="absolute bottom-full right-0 mb-2 w-[7.75rem]"
+                    />
+                    <StreakBonePill
+                      streak={streak}
+                      bones={bones}
+                      className="pointer-events-auto"
+                    />
+                  </>
+                ) : (
+                  <>
+                    <div
+                      className="absolute bottom-full right-0 mb-2 h-[4.75rem] w-[7.75rem] animate-pulse bg-[var(--foreground)]/25"
+                      aria-hidden
+                    />
+                    <div
+                      className="h-10 w-[9.5rem] animate-pulse bg-[var(--foreground)]/25"
+                      aria-hidden
+                    />
+                  </>
+                )}
+              </div>
             </div>
 
             <div
-              className="relative rounded-t-lg bg-white px-5 pb-4 pt-12 shadow-[0_-4px_24px_rgba(74,59,47,0.08)]"
+              className="relative border-t-[3px] border-[var(--foreground)] bg-white px-5 pb-4"
               style={{ minHeight: PLAY_SHEET_MIN_HEIGHT }}
             >
+              {/* Room for the big pup head; FEED sits just under the counter,
+                  level with the first section heading. */}
+              <div className="relative h-20">
+                {statsReady && (
+                  <FeedButton
+                    className="absolute right-3 top-6 z-40"
+                    bones={bones}
+                    full={pup.full}
+                    onFeed={userData.feedPup}
+                    onFed={handleFed}
+                  />
+                )}
+              </div>
+
               <ActiveMultiGame />
               {statsReady && readyData ? (
                 <ActiveSoloGames

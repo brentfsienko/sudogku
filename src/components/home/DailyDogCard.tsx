@@ -79,7 +79,7 @@ const SPARKLES = [
 
 function SparkleCover() {
   return (
-    <span className="pointer-events-none absolute inset-0 overflow-hidden rounded-md" aria-hidden>
+    <span className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
       <span className="absolute inset-0 bg-white/25 animate-dog-sparkle-veil" />
       {SPARKLES.map((s, i) => (
         <span
@@ -138,7 +138,7 @@ export function DailyDogCard() {
     return (
       <section className="mb-5">
         <h2 className={`${homeSectionTitleClass} mb-2.5`}>Dog of the Day</h2>
-        <div className="h-[72px] rounded-md border border-[var(--primary)]/35 bg-[var(--primary-soft)]" />
+        <div className="px-panel h-[72px] bg-[var(--primary-soft)]" />
       </section>
     );
   }
@@ -226,15 +226,15 @@ export function DailyDogCard() {
         )}
       </h2>
 
-      <div className="overflow-hidden rounded-md border border-[var(--primary)]/35 bg-[var(--primary-soft)]">
+      <div className="px-panel overflow-hidden bg-[var(--primary-soft)]">
         {!open && (
           <button
             type="button"
             onClick={toggle}
             aria-expanded={false}
-            className="flex w-full items-center gap-3 px-4 py-3 text-left transition active:scale-[0.99]"
+            className="flex w-full items-center gap-3 px-4 py-3 text-left transition active:translate-y-px"
           >
-            <span className="relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-md bg-[var(--background)]">
+            <span className="relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden border-2 border-[var(--foreground)] bg-[var(--background)]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={breed.image}

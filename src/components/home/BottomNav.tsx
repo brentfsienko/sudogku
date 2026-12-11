@@ -68,8 +68,10 @@ function NavTabs({
             )}
 
             <span
-              className={`flex h-9 w-14 items-center justify-center rounded-md transition-colors ${
-                isActive ? "bg-[var(--primary-soft)]" : "bg-transparent"
+              className={`flex h-9 w-14 items-center justify-center border-2 transition-colors ${
+                isActive
+                  ? "border-[var(--primary)] bg-[var(--primary-soft)] shadow-[0_2px_0_0_var(--primary)]"
+                  : "border-transparent bg-transparent"
               }`}
               style={{ color: isActive ? "var(--primary)" : "var(--muted)" }}
             >

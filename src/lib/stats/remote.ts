@@ -2,6 +2,7 @@
 
 import { getSupabase } from "@/lib/supabase/client";
 import type { ExclusiveDogId } from "@/lib/theme/dogs";
+import { normalizePup, type PupState } from "@/lib/pup/hunger";
 import {
   normalizeUserData,
   repairSoloStreak,
@@ -225,6 +226,44 @@ export async function purchaseExclusiveDogRemote(
     error: typeof obj.error === "string" ? obj.error : undefined,
     alreadyOwned: obj.alreadyOwned === true,
     wallet,
+  };
+}
+
+export type FeedPupRemoteResult = {
+  ok: boolean;
+  /** Why the server refused: the pup is already full, or the wallet is short. */
+  reason?: "full" | "bones" | "date";
+  wallet: WalletSnapshot;
+  pup?: PupState;
+};
+
+/**
+ * Spend bones on one pup feed. The server debits the bone wallet (ledger kind
+ * "feed") and moves the stored meter in the same transaction.
+ */
+export async function feedPupRemote(
+  today: string,
+): Promise<FeedPupRemoteResult | null> {
+  const sb = getSupabase();
+  if (!sb) return null;
+  const { data, error } = await sb.rpc("feed_pup", { p_today: today });
+  if (error) {
+    console.warn("[stats] feed_pup failed:", error.message);
+    return null;
+  }
+  if (!data || typeof data !== "object") return null;
+  const obj = data as Record<string, unknown>;
+  const wallet = parseWalletPayload(data);
+  if (!wallet) return null;
+  const reason =
+    obj.reason === "full" || obj.reason === "bones" || obj.reason === "date"
+      ? obj.reason
+      : undefined;
+  return {
+    ok: obj.ok === true,
+    reason,
+    wallet,
+    pup: normalizePup(obj.pup),
   };
 }
 

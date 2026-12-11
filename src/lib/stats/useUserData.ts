@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { fetchMyPublicProfile, syncPublicProfile } from "@/lib/friends/api";
 import { resetPasswordRedirectUrl } from "@/lib/auth/password";
 import { getSupabase, isSupabaseConfigured } from "@/lib/supabase/client";
-import { loadLocal } from "./local";
+import { loadLocal, saveLocal } from "./local";
 import {
   loadUserData,
   saveUserData,
@@ -20,8 +20,15 @@ import { clearUnscopedUserStorage } from "@/lib/auth/clearUserStorage";
 import { setStorageScopeUserId } from "@/lib/auth/storageScope";
 import {
   applyWallet,
+  feedPupRemote,
   purchaseExclusiveDogRemote,
 } from "./remote";
+import {
+  feedPupState,
+  pupDayKey,
+  pupStatus,
+  PUP_FEED_COST,
+} from "@/lib/pup/hunger";
 
 /**
  * Adopt the canonical public @username onto local/cloud user_data.
@@ -50,6 +57,10 @@ async function reconcileProfileFromCloud(
 
 export type AuthUser = { id: string; email: string | null };
 
+export type FeedPupResult =
+  | { ok: true }
+  | { ok: false; reason: "full" | "bones" | "offline" | "busy" };
+
 export type UseUserData = {
   data: UserData | null;
   user: AuthUser | null;
@@ -60,6 +71,8 @@ export type UseUserData = {
   purchaseExclusiveDog: (
     dogId: ExclusiveDogId,
   ) => Promise<{ ok: boolean; error?: string }>;
+  /** Spend PUP_FEED_COST bones to move the hunger needle one notch toward Full. */
+  feedPup: () => Promise<FeedPupResult>;
   signInWithPassword: (
     email: string,
     password: string,
@@ -380,6 +393,63 @@ export function useUserData(): UseUserData {
     [setDataBoth],
   );
 
+  const feedingRef = useRef(false);
+
+  const feedPup = useCallback(async (): Promise<FeedPupResult> => {
+    const current = dataRef.current;
+    if (!current || feedingRef.current) return { ok: false, reason: "busy" };
+    if (pupStatus(current.pup).full) return { ok: false, reason: "full" };
+    if ((current.bones ?? 0) < PUP_FEED_COST) return { ok: false, reason: "bones" };
+
+    feedingRef.current = true;
+    try {
+      // Move the needle and the balance right away; the server confirms below.
+      const now = Date.now();
+      const optimistic: UserData = {
+        ...current,
+        bones: current.bones - PUP_FEED_COST,
+        bonesUpdatedAt: now,
+        pup: feedPupState(current.pup, now),
+      };
+      setDataBoth(optimistic);
+
+      const sb = getSupabase();
+      const uid = (await sb?.auth.getSession())?.data.session?.user?.id;
+
+      // Signed-out: local-only bowl.
+      if (!uid) {
+        await saveUserData(optimistic);
+        return { ok: true };
+      }
+
+      // Signed-in: the server wallet pays (ledger kind "feed").
+      const result = await feedPupRemote(pupDayKey(now));
+      const latest = dataRef.current ?? optimistic;
+      if (!result) {
+        setDataBoth({
+          ...latest,
+          bones: current.bones,
+          bonesUpdatedAt: current.bonesUpdatedAt,
+          pup: current.pup,
+        });
+        return { ok: false, reason: "offline" };
+      }
+      const next = applyWallet(
+        { ...latest, pup: result.pup ?? (result.ok ? optimistic.pup : current.pup) },
+        result.wallet,
+      );
+      setDataBoth(next);
+      saveLocal(next);
+      if (result.ok) return { ok: true };
+      if (result.reason === "full" || result.reason === "bones") {
+        return { ok: false, reason: result.reason };
+      }
+      return { ok: false, reason: "offline" };
+    } finally {
+      feedingRef.current = false;
+    }
+  }, [setDataBoth]);
+
   const signInWithPassword = useCallback(async (email: string, password: string) => {
     const sb = getSupabase();
     if (!sb) return { ok: false, error: "Sign-in is not configured." };
@@ -442,6 +512,7 @@ export function useUserData(): UseUserData {
     refresh,
     updateProfile,
     purchaseExclusiveDog,
+    feedPup,
     signInWithPassword,
     signUp,
     resetPassword,

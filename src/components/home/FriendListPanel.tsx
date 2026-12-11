@@ -28,7 +28,7 @@ export function FriendListPanel({
       >
         {title}
       </h2>
-      <div className="overflow-hidden rounded-md bg-[var(--list-panel)]">
+      <div className="px-panel overflow-hidden bg-[var(--list-panel)]">
         {empty ? (
           <p className="px-4 py-6 text-center text-sm text-[var(--muted)]">{empty}</p>
         ) : (

@@ -46,6 +46,7 @@ import { saveDailyResultLocal } from "@/lib/daily/local";
 import { submitDailyResult } from "@/lib/daily/api";
 import { isStaleDailyActiveId } from "@/lib/daily/puzzle";
 import { liveScore } from "@/lib/game/scoring";
+import { seedPup } from "@/lib/pup/hunger";
 
 function withTimeout<T>(promise: Promise<T>, ms: number, fallback: T): Promise<T> {
   return Promise.race([
@@ -97,6 +98,14 @@ function withDeviceData(data: UserData): UserData {
 
 const withDeviceActiveSolos = withDeviceData;
 
+/**
+ * Adopt a full pup the first time we see an account (or guest) without one.
+ * Signed in, the next stats upsert stores it; after that only feed_pup moves it.
+ */
+function withPup(data: UserData): UserData {
+  return data.pup ? data : { ...data, pup: seedPup() };
+}
+
 function applyActiveSolosToDeviceCache(data: UserData): void {
   replaceActiveSolosLocal(data.activeSolos ?? []);
 }
@@ -129,6 +138,7 @@ export async function loadUserData(): Promise<UserData> {
   }
 
   if (!uid) {
+    data = withPup(data);
     applyActiveSolosToDeviceCache(data);
     saveLocal(data);
     await expireStaleDailyActives();
@@ -148,7 +158,7 @@ export async function loadUserData(): Promise<UserData> {
   }
   const wallet = await getBoneWalletRemote();
   if (wallet) data = applyWallet(data, wallet);
-  data = { ...data, accountId: uid };
+  data = withPup({ ...data, accountId: uid });
   applyFinishedIdsToDevice(data);
   applyActiveSolosToDeviceCache(data);
   saveLocal(data);

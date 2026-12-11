@@ -464,3 +464,115 @@ button {
 .animate-sheet-fade-out {
   animation: sheet-fade-out 0.3s ease-out forwards;
 }
+
+/* ── 8-bit UI: square corners, hard pixel borders and drop shadows ── */
+.px-panel {
+  border-radius: 0;
+  border: 2px solid var(--foreground);
+  box-shadow: 0 3px 0 0 var(--foreground);
+}
+
+/* Cards that press down like a key */
+.px-press {
+  transition: transform 60ms steps(2, end), box-shadow 60ms steps(2, end);
+}
+.px-press:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 0 0 0 var(--foreground);
+}
+
+/* Small "Start" / "Leaderboard" chips */
+.px-chip {
+  border-radius: 0;
+  border: 2px solid var(--foreground);
+  background: #ffffff;
+  box-shadow: 0 2px 0 0 var(--foreground);
+  font-family: var(--font-pixel), monospace;
+  font-size: 8px;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  text-transform: uppercase;
+  color: var(--foreground);
+}
+
+/* Dark readouts on the sky (streak / bones, hunger meter) */
+.px-readout {
+  border-radius: 0;
+  border: 2px solid #2b2119;
+  box-shadow: 0 3px 0 0 rgba(43, 33, 25, 0.45);
+}
+
+/* ── FEED button: a chunky round key that clicks down ── */
+.feed-key {
+  --feed-depth: 8px;
+  position: relative;
+  display: block;
+  width: 72px;
+  height: calc(72px + var(--feed-depth));
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
+}
+.feed-key__base,
+.feed-key__face {
+  position: absolute;
+  left: 0;
+  width: 72px;
+  height: 72px;
+  border-radius: 9999px;
+  border: 3px solid var(--foreground);
+}
+.feed-key__base {
+  bottom: 0;
+  background: #c98a12;
+}
+.feed-key__face {
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  /* Two-tone 8-bit shading: highlight up top, shade along the bottom */
+  background:
+    linear-gradient(#ffe680, #ffe680) 14px 9px / 10px 4px no-repeat,
+    linear-gradient(#ffe680, #ffe680) 10px 13px / 4px 6px no-repeat,
+    linear-gradient(to bottom, #ffd23f 0 70%, #f4b92a 70% 100%);
+  color: var(--foreground);
+  transition: transform 70ms steps(2, end);
+}
+.feed-key:active:not(:disabled) .feed-key__face,
+.feed-key[data-pressed="true"]:not(:disabled) .feed-key__face {
+  transform: translateY(var(--feed-depth));
+}
+.feed-key:disabled .feed-key__face,
+.feed-key[data-dim="true"] .feed-key__face {
+  background: linear-gradient(to bottom, #efe3bf 0 70%, #e2d3a8 70% 100%);
+  color: rgba(73, 59, 47, 0.55);
+}
+.feed-key[data-dim="true"] .feed-key__base {
+  background: #b8a77e;
+}
+
+/* ── Hunger meter needle ── */
+@keyframes needle-shiver {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-2deg); }
+  75% { transform: rotate(2deg); }
+}
+.animate-needle-shiver {
+  animation: needle-shiver 0.5s steps(2, end) infinite;
+}
+
+/* ── Hungry pup looks ── */
+.pup-ill {
+  filter: saturate(0.5) sepia(0.45) hue-rotate(28deg) brightness(0.94);
+}
+@keyframes pup-faint {
+  0%, 100% { transform: rotate(-5deg) translateY(4px); }
+  50% { transform: rotate(-8deg) translateY(7px); }
+}
+.pup-dying {
+  filter: grayscale(0.95) brightness(0.88) contrast(0.95);
+  animation: pup-faint 3.2s steps(4, end) infinite;
+}

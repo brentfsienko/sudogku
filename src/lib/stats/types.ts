@@ -8,6 +8,7 @@ import type { DogId, ExclusiveDogId } from "@/lib/theme/dogs";
 import { isExclusiveDogId, resolveDogId } from "@/lib/theme/dogs";
 import { coerceProfile } from "./profile";
 import type { InstallPlatform } from "@/lib/pwa/iosInstall";
+import { normalizePup, type PupState } from "@/lib/pup/hunger";
 
 export type { ActiveSoloSave };
 
@@ -129,6 +130,11 @@ export type UserData = {
    * Safari and Chrome each show once for this account.
    */
   installCoachSeenByPlatform?: Partial<Record<InstallPlatform, boolean>>;
+  /**
+   * Pup hunger meter. Signed in, only the server's feed_pup RPC changes it
+   * (upsert_user_stats keeps the stored copy), so the cloud copy wins on merge.
+   */
+  pup?: PupState;
 };
 
 /** Pick the newer profile customization when merging two device copies. */
@@ -350,6 +356,7 @@ export function mergeUserData(local: UserData, remote: UserData): UserData {
       local.installCoachSeenByPlatform,
       remote.installCoachSeenByPlatform,
     ),
+    pup: remote.pup ?? local.pup,
     accountId: remote.accountId ?? local.accountId,
   });
 }
@@ -562,6 +569,7 @@ export function normalizeUserData(raw: Partial<UserData> | null | undefined): Us
     installCoachSeenByPlatform: normalizeInstallCoachPlatforms(
       raw.installCoachSeenByPlatform,
     ),
+    pup: normalizePup(raw.pup),
   };
   return {
     ...data,
