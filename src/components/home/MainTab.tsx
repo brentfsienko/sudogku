@@ -43,6 +43,7 @@ import type { PublicProfile } from "@/lib/friends/types";
 import { useFriends } from "@/lib/friends/useFriends";
 import { newRoomCode } from "@/lib/game/room";
 import { useOnline } from "@/lib/hooks/useOnline";
+import { trackPupFed } from "@/lib/analytics/pup";
 import { usePullableSheet } from "@/lib/hooks/usePullableSheet";
 import type { UseUserData } from "@/lib/stats/useUserData";
 import { liveStreak, type UserData } from "@/lib/stats/types";
@@ -316,6 +317,7 @@ export function MainTab({
   function handleFed() {
     // Pre-feed state from this render, plus the notch the feed just added.
     const after = pupStatus(feedPupState(readyData?.pup));
+    trackPupFed(after.full);
     setPupReaction((r) => ({ text: pupFedLine(after), token: (r?.token ?? 0) + 1 }));
   }
 

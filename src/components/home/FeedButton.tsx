@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { BoneIcon } from "@/components/BoneIcon";
+import { trackPupNoBones } from "@/lib/analytics/pup";
 import { PUP_FEED_COST } from "@/lib/pup/hunger";
 import type { FeedPupResult } from "@/lib/stats/useUserData";
 
@@ -38,6 +39,7 @@ export function FeedButton({ bones, full, onFeed, onSpend, onFed, className }: P
       return;
     }
     if (short) {
+      trackPupNoBones();
       toast(`Feeding costs ${PUP_FEED_COST} bones`, {
         description: `You have ${bones}. Win a puzzle to dig up more!`,
       });
