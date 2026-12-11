@@ -100,10 +100,10 @@ export function ResultsOverlay({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-5 backdrop-blur-sm animate-float-in">
-      <div className="animate-pop max-h-full w-full max-w-sm overflow-y-auto rounded-lg bg-[var(--surface)] p-6 shadow-2xl">
+      <div className="animate-pop max-h-full w-full max-w-sm overflow-y-auto px-dialog bg-[var(--surface)] p-6">
         <div className="flex flex-col items-center gap-2 text-center">
           <DogAvatar dogId={heroDogId} size={88} ringColor={heroRing} />
-          <h2 className="font-display text-2xl font-extrabold text-[var(--foreground)]">
+          <h2 className="font-pixel text-lg text-[var(--foreground)] tracking-tighter">
             {title}
           </h2>
           <p className="text-sm text-[var(--muted)]">{subtitle}</p>
@@ -163,7 +163,7 @@ export function ResultsOverlay({
             <button
               type="button"
               onClick={onNext}
-              className="font-display rounded-md bg-[var(--primary)] py-3.5 text-lg font-extrabold text-white shadow-md transition active:scale-[0.98]"
+              className="px-btn font-display rounded-md bg-[var(--primary)] py-3.5 text-lg font-extrabold text-white"
             >
               Next
             </button>
@@ -173,7 +173,7 @@ export function ResultsOverlay({
                 <button
                   type="button"
                   onClick={onRematch}
-                  className="font-display rounded-md bg-[var(--primary)] py-3.5 text-lg font-extrabold text-white shadow-md transition active:scale-[0.98]"
+                  className="px-btn font-display rounded-md bg-[var(--primary)] py-3.5 text-lg font-extrabold text-white"
                 >
                   Rematch
                 </button>
@@ -181,7 +181,7 @@ export function ResultsOverlay({
               <button
                 type="button"
                 onClick={onHome}
-                className="font-display rounded-md bg-white py-3.5 text-lg font-extrabold text-[var(--foreground)] shadow-sm transition active:scale-[0.98]"
+                className="px-panel px-press font-display bg-white py-3.5 text-lg font-extrabold text-[var(--foreground)]"
               >
                 Home
               </button>

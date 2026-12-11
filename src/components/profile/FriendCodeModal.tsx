@@ -26,7 +26,7 @@ export function FriendCodeModal({ username, onClose }: Props) {
       onClick={onClose}
     >
       <div
-        className="w-full max-w-xs rounded-lg bg-white p-6 text-center shadow-xl"
+        className="w-full max-w-xs px-dialog bg-white p-6 text-center"
         onClick={(e) => e.stopPropagation()}
       >
         <h3 className="font-pixel mb-2 text-sm text-[var(--foreground)]">
@@ -48,7 +48,7 @@ export function FriendCodeModal({ username, onClose }: Props) {
           <button
             type="button"
             onClick={() => void copy()}
-            className="ui-button w-full rounded-md bg-[var(--primary)] py-3 text-sm font-bold text-white active:scale-[0.98]"
+            className="px-btn ui-button w-full rounded-md bg-[var(--primary)] py-3 text-sm font-bold text-white"
           >
             {status === "copied" ? "Copied!" : status === "failed" ? "Copy failed — tap code" : "Copy"}
           </button>

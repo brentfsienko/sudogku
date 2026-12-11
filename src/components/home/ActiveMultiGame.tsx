@@ -71,7 +71,7 @@ export function ActiveMultiGame() {
             <button
               type="button"
               onClick={handleRejoin}
-              className="font-display rounded-md bg-[var(--primary)] px-3.5 py-1.5 text-xs font-extrabold text-white active:scale-95"
+              className="px-btn font-display rounded-md bg-[var(--primary)] px-3.5 py-1.5 text-xs font-extrabold text-white"
             >
               Rejoin
             </button>

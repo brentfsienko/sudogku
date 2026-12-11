@@ -176,7 +176,7 @@ export function GameSetupSheet({
       <button
         type="button"
         onClick={handleStart}
-        className="font-display mt-5 w-full rounded-md bg-[var(--foreground)] py-4 text-lg font-extrabold text-white transition active:scale-[0.98]"
+        className="px-btn font-display mt-5 w-full rounded-md bg-[var(--foreground)] py-4 text-lg font-extrabold text-white"
       >
         {kind === "solo"
           ? "Start puzzle"

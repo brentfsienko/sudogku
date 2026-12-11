@@ -100,10 +100,10 @@ export function Board({
 
   return (
     <div
-      className="box-border flex h-full w-full flex-col rounded-md bg-white p-1.5 shadow-[0_8px_24px_-12px_rgba(120,80,40,0.35)]"
+      className="box-border flex h-full w-full flex-col bg-white p-1.5 shadow-[0_4px_0_0_rgba(43,33,25,0.3)]"
       style={{ willChange: "transform" }}
     >
-      <div className="grid min-h-0 min-w-0 flex-1 grid-cols-9 grid-rows-9 overflow-hidden rounded-lg border-2 border-[var(--grid-line-bold)]">
+      <div className="grid min-h-0 min-w-0 flex-1 grid-cols-9 grid-rows-9 overflow-hidden border-[3px] border-[var(--foreground)]">
         {views.map((cell) => (
           <Cell key={cell.index} cell={cell} onSelect={onSelect} />
         ))}

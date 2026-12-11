@@ -22,7 +22,7 @@ export function BottomSheet({ open, onClose, title, children, tall }: Props) {
         onClick={onClose}
       />
       <div
-        className={`flex w-full max-w-md flex-col self-center rounded-t-lg bg-white shadow-xl ${
+        className={`flex w-full max-w-md flex-col self-center border-[3px] border-b-0 border-[var(--foreground)] bg-white ${
           tall ? "max-h-[92dvh]" : "max-h-[85dvh]"
         }`}
         style={{ paddingBottom: "env(safe-area-inset-bottom)" }}

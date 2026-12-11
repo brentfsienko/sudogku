@@ -88,15 +88,20 @@ export default function RootLayout({
         <Toaster
           position="bottom-center"
           toastOptions={{
+            // 8-bit notices: the pup's cream speech-bubble look, a thick dark
+            // pixel frame and a hard shadow, pixel-font titles.
+            classNames: { description: "px-toast-desc" },
             style: {
-              background: "#fdf6ec",
-              border: "1px solid #efe2cf",
-              color: "#4a3b2f",
-              borderRadius: "4px",
-              fontFamily: "var(--font-sans), ui-sans-serif, system-ui, sans-serif",
-              letterSpacing: "0",
-              fontSize: "14px",
-              fontWeight: "600",
+              background: "#fff6d6",
+              border: "3px solid #493b2f",
+              color: "#493b2f",
+              borderRadius: "0",
+              boxShadow: "0 4px 0 0 rgba(43, 33, 25, 0.5)",
+              fontFamily: "var(--font-pixel), monospace",
+              letterSpacing: "-0.04em",
+              fontSize: "11px",
+              fontWeight: "400",
+              lineHeight: "1.4",
             },
           }}
         />

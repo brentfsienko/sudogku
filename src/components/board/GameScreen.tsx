@@ -301,12 +301,12 @@ export function GameScreen({
         <button
           type="button"
           onClick={onExit}
-          className="flex h-9 w-9 items-center justify-center rounded-md bg-white text-[var(--paw)] shadow-sm active:scale-95"
+          className="flex h-9 w-9 items-center justify-center px-panel px-press bg-white text-[var(--paw)]"
           aria-label="Back"
         >
           <ChevronLeftIcon width={22} height={22} />
         </button>
-        <div className="font-display text-base font-extrabold text-[var(--foreground)]">
+        <div className="font-pixel text-sm tracking-tighter text-[var(--foreground)]">
           {isMulti ? GAME_MODE_LABELS[mode] : DIFFICULTY_LABELS[snapshot.difficulty]}
         </div>
         <StreakBonePill
@@ -395,25 +395,25 @@ export function GameScreen({
           <GameCountdown phase={countPhase} />
         </div>
         {paused && !countingDown && (
-          <div className="absolute inset-3 flex flex-col items-center justify-center gap-5 rounded-md bg-[var(--background)]/95">
+          <div className="absolute inset-3 flex flex-col items-center justify-center gap-5 bg-[var(--background)]/95">
             <span className="text-[var(--primary)]">
               <PlayIcon width={52} height={52} />
             </span>
-            <span className="font-display text-xl font-extrabold text-[var(--foreground)]">
+            <span className="font-pixel text-base tracking-tighter text-[var(--foreground)]">
               Paused
             </span>
             <div className="flex flex-col items-center gap-2.5 w-full max-w-[180px]">
               <button
                 type="button"
                 onClick={() => controller.setPaused(false)}
-                className="font-display w-full rounded-md bg-[var(--primary)] py-3 text-base font-extrabold text-white shadow-sm active:scale-[0.98]"
+                className="px-btn font-display w-full rounded-md bg-[var(--primary)] py-3 text-base font-extrabold text-white"
               >
                 Resume
               </button>
               <button
                 type="button"
                 onClick={onAbandon ?? onExit}
-                className="font-display w-full rounded-md border-2 border-[var(--border)] bg-white py-3 text-base font-extrabold text-[var(--foreground)] active:scale-[0.98]"
+                className="px-panel px-press font-display w-full rounded-md bg-white py-3 text-base font-extrabold text-[var(--foreground)]"
               >
                 End Game
               </button>

@@ -24,7 +24,7 @@ export function CreateRoomPanel({
       <button
         type="button"
         onClick={onCreateRoom}
-        className="font-display rounded-md bg-[var(--primary)] py-3.5 text-lg font-extrabold text-white shadow-md transition active:scale-[0.98]"
+        className="px-btn font-display rounded-md bg-[var(--primary)] py-3.5 text-lg font-extrabold text-white"
       >
         Create Room
       </button>

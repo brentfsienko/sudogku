@@ -131,7 +131,7 @@ export function SignInGate({ open, userData, onClose }: Props) {
       aria-modal="true"
       aria-labelledby="sign-in-gate-title"
     >
-      <div className="animate-float-in w-full max-w-sm rounded-lg bg-white p-5 shadow-lg">
+      <div className="animate-float-in w-full max-w-sm px-dialog bg-white p-5">
         <div className="mb-3 flex items-center gap-2">
           <span className="text-[var(--primary)]">
             <PawIcon width={22} height={22} />
@@ -187,7 +187,7 @@ export function SignInGate({ open, userData, onClose }: Props) {
             type="button"
             onClick={submit}
             disabled={status === "loading"}
-            className="ui-button rounded-md bg-[var(--foreground)] py-2.5 text-sm font-bold text-white active:scale-95 disabled:opacity-60"
+            className="px-btn ui-button rounded-md bg-[var(--foreground)] py-2.5 text-sm font-bold text-white disabled:opacity-60"
           >
             {status === "loading"
               ? "…"

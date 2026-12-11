@@ -268,7 +268,7 @@ function DailyInner() {
       <div className="flex min-h-dvh flex-1 flex-col items-center bg-[var(--background)] p-4 pt-safe">
         <div className="w-full max-w-md pt-8">
           <div className="mb-4 flex items-center justify-between">
-            <h1 className="font-display text-xl font-extrabold text-[var(--foreground)]">
+            <h1 className="font-pixel text-base text-[var(--foreground)] tracking-tighter">
               Daily Leaderboard
             </h1>
             <button
@@ -279,7 +279,7 @@ function DailyInner() {
             </button>
           </div>
           {myTime != null && (
-            <div className="mb-4 rounded-lg bg-[var(--surface)] px-4 pb-4 pt-1 shadow-sm">
+            <div className="mb-4 px-panel bg-[var(--surface)] px-4 pb-4 pt-1">
               <DailyTimeCurve dateStr={dateStr} mySeconds={myTime} />
             </div>
           )}

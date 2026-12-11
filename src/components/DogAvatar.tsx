@@ -11,7 +11,8 @@ type Props = {
   email?: string | null;
   userData?: UserData;
   preview?: boolean;
-  /** Transparent head only — no tile (recent games, picker, etc.). */
+  /** Transparent head only — no tile (recent games, picker, etc.). Tiles
+   *  are square now, so this only documents intent at call sites. */
   bare?: boolean;
   /** Show this exact pup (profile picker tiles). */
   literal?: boolean;
@@ -26,7 +27,6 @@ export function DogAvatar({
   email,
   userData,
   preview,
-  bare = false,
   literal = false,
 }: Props) {
   const resolved = literal
@@ -46,7 +46,7 @@ export function DogAvatar({
       alt=""
       width={size}
       height={size}
-      className={`block object-contain ${bare ? "" : "rounded-[22%]"} ${className ?? ""}`}
+      className={`block object-contain ${className ?? ""}`}
       style={{ imageRendering: "pixelated" }}
       aria-hidden
     />

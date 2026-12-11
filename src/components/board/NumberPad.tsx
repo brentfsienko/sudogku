@@ -18,8 +18,8 @@ export function NumberPad({ counts, disabled, onInput }: Props) {
             type="button"
             disabled={disabled || done}
             onClick={() => onInput(n)}
-            className="font-display flex aspect-[3/4] items-center justify-center rounded-md bg-white text-[var(--primary)] shadow-sm transition-all duration-100 active:scale-[0.92] active:shadow-none disabled:opacity-30 disabled:active:scale-100"
-            style={{ fontSize: "min(7vw, 1.7rem)", fontWeight: 800 }}
+            className="px-panel px-press font-pixel flex aspect-[3/4] items-center justify-center bg-white text-[var(--primary)] disabled:opacity-30"
+            style={{ fontSize: "min(5.6vw, 1.35rem)" }}
           >
             {n}
           </button>

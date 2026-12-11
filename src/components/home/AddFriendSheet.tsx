@@ -73,7 +73,7 @@ export function AddFriendSheet({
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40">
       <div
-        className="animate-float-in w-full max-w-md rounded-t-lg bg-white px-5 pb-8 pt-4 shadow-xl"
+        className="animate-float-in w-full max-w-md border-[3px] border-b-0 border-[var(--foreground)] bg-white px-5 pb-8 pt-4"
         style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 2rem)" }}
       >
         <div className="mb-4 flex items-center justify-between">
@@ -98,14 +98,14 @@ export function AddFriendSheet({
             <button
               type="button"
               onClick={() => void inviteFriend()}
-              className="ui-button w-full rounded-md bg-[var(--foreground)] py-4 text-base font-bold text-white active:scale-[0.98]"
+              className="px-btn ui-button w-full rounded-md bg-[var(--foreground)] py-4 text-base font-bold text-white"
             >
               Invite a friend
             </button>
             <button
               type="button"
               onClick={() => setView("search")}
-              className="ui-button flex w-full items-center justify-center gap-2 rounded-md bg-[var(--foreground)] py-4 text-base font-bold text-white active:scale-[0.98]"
+              className="px-btn ui-button flex w-full items-center justify-center gap-2 rounded-md bg-[var(--foreground)] py-4 text-base font-bold text-white"
             >
               <SearchIcon width={18} height={18} />
               Search by friend code
@@ -133,7 +133,7 @@ export function AddFriendSheet({
               type="button"
               onClick={() => void runSearch()}
               disabled={searching}
-              className="ui-button w-full rounded-md bg-[var(--foreground)] py-3 text-sm font-bold text-white disabled:opacity-60"
+              className="px-btn ui-button w-full rounded-md bg-[var(--foreground)] py-3 text-sm font-bold text-white disabled:opacity-60"
             >
               {searching ? "Searching…" : "Search"}
             </button>

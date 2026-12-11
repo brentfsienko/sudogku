@@ -244,7 +244,7 @@ export function DailyLeaderboard({ friends, myId, initialDate }: Props) {
         <button
           type="button"
           onClick={() => setReloadToken((n) => n + 1)}
-          className="rounded-md border border-[var(--border)] bg-white px-4 py-3 text-left active:bg-[var(--surface-soft)]"
+          className="px-panel px-press rounded-md bg-white px-4 py-3 text-left active:bg-[var(--surface-soft)]"
         >
           <p className="font-display text-sm font-bold text-[var(--foreground)]">
             Your score isn’t on the board yet

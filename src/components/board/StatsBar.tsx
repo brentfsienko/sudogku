@@ -24,7 +24,7 @@ function Stat({ label, value, danger }: { label: string; value: string; danger?:
         {label}
       </span>
       <span
-        className="font-display text-base font-bold"
+        className="font-pixel mt-0.5 text-[13px] leading-tight"
         style={{ color: danger ? "var(--cell-error-text)" : "var(--foreground)" }}
       >
         {value}
@@ -50,7 +50,7 @@ export function StatsBar({
     : `${mistakes}/${maxMistakes}`;
 
   return (
-    <div className="flex items-center justify-between rounded-md bg-[var(--surface-soft)] px-4 py-2.5">
+    <div className="flex items-center justify-between px-panel bg-[var(--surface-soft)] px-4 py-2.5">
       <Stat label="Score" value={score.toLocaleString()} />
       <Stat label="Level" value={difficultyLabel} />
       <Stat
@@ -63,7 +63,7 @@ export function StatsBar({
           Time
         </span>
         <div className="flex items-baseline gap-1">
-          <span className="font-display text-base font-bold">{timeLabel}</span>
+          <span className="font-pixel mt-0.5 text-[13px] leading-tight">{timeLabel}</span>
           {penaltyFlash && (
             <span className="animate-penalty-flash font-display text-xs font-bold text-[var(--cell-error-text)]">
               {penaltyFlash}
@@ -75,7 +75,7 @@ export function StatsBar({
         <button
           type="button"
           onClick={onTogglePause}
-          className="flex h-9 w-9 items-center justify-center rounded-md bg-white text-[var(--paw)] shadow-sm transition active:scale-95"
+          className="flex h-9 w-9 items-center justify-center px-panel px-press bg-white text-[var(--paw)]"
           aria-label={paused ? "Resume" : "Pause"}
         >
           {paused ? <PlayIcon width={18} height={18} /> : <PauseIcon width={18} height={18} />}

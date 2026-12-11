@@ -334,7 +334,7 @@ export function DailyDogCard() {
                   type="button"
                   onClick={onBark}
                   disabled={barking}
-                  className="mt-3 inline-flex items-center justify-center gap-1.5 rounded-md bg-[var(--foreground)] px-2 py-2 text-xs font-bold text-white active:scale-95 disabled:opacity-70"
+                  className="px-btn mt-3 inline-flex items-center justify-center gap-1.5 rounded-md bg-[var(--foreground)] px-2 py-2 text-xs font-bold text-white disabled:opacity-70"
                 >
                   <PlayIcon width={14} height={14} />
                   {barking ? "Woofing…" : "Play bark"}

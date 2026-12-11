@@ -18,7 +18,7 @@ export function ProfileEditModal({ open, onClose, children }: Props) {
       role="presentation"
     >
       <div
-        className="animate-float-in max-h-[min(90dvh,640px)] w-full max-w-md overflow-y-auto rounded-lg bg-white p-5 shadow-xl"
+        className="animate-float-in max-h-[min(90dvh,640px)] w-full max-w-md overflow-y-auto px-dialog bg-white p-5"
         style={{ paddingBottom: "max(1.25rem, env(safe-area-inset-bottom))" }}
         onClick={(e) => e.stopPropagation()}
         role="dialog"

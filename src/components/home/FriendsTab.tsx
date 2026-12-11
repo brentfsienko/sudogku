@@ -96,7 +96,7 @@ export function FriendsTab({ userData, onSignIn, initialSubTab, onlineIds = new 
             type="button"
             onClick={onSignIn}
             disabled={!online}
-            className="ui-button rounded-md bg-[var(--foreground)] px-6 py-3 text-sm font-bold text-white disabled:opacity-45"
+            className="px-btn ui-button rounded-md bg-[var(--foreground)] px-6 py-3 text-sm font-bold text-white disabled:opacity-45"
           >
             {online ? "Sign in" : "Offline"}
           </button>
@@ -161,7 +161,7 @@ export function FriendsTab({ userData, onSignIn, initialSubTab, onlineIds = new 
 
   // Segmented sub-tab pill (shared across both views)
   const subTabPill = (
-    <div className="flex self-start rounded border border-[var(--border)] bg-[var(--surface-soft)] p-0.5">
+    <div className="px-panel flex self-start rounded bg-[var(--surface-soft)] p-0.5">
       {(["friends", "daily"] as SubTab[]).map((t) => (
         <button
           key={t}
@@ -189,7 +189,7 @@ export function FriendsTab({ userData, onSignIn, initialSubTab, onlineIds = new 
           <button
             type="button"
             onClick={() => router.push("/play/daily")}
-            className="flex w-full items-center justify-between rounded-md bg-[var(--primary)] px-5 py-3.5 text-left text-white active:opacity-90"
+            className="flex w-full items-center justify-between rounded-md bg-[var(--primary)] px-5 py-3.5 text-left text-white active:opacity-90 border-2 border-[#2b2119] shadow-[0_3px_0_0_#2b2119]"
           >
             <div>
               <p className="font-display text-sm font-extrabold">Today's Daily Challenge</p>

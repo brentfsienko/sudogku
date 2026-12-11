@@ -70,7 +70,7 @@ export function PuzzledDaysCalendar({ history }: Props) {
   ).length;
 
   return (
-    <section className="flex flex-col gap-3 rounded-md border border-[var(--border)] bg-white p-4 shadow-sm">
+    <section className="px-panel flex flex-col gap-3 rounded-md bg-white p-4">
       <div className="flex items-center justify-between gap-2">
         <button
           type="button"

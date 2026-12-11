@@ -64,11 +64,11 @@ export function DailyResultSheet({ entry, dateStr, rank, solvedCount, onClose }:
       aria-label="Your daily stats"
     >
       <div
-        className="animate-pop max-h-full w-full max-w-sm overflow-y-auto rounded-lg bg-[var(--surface)] p-6 shadow-2xl"
+        className="animate-pop max-h-full w-full max-w-sm overflow-y-auto px-dialog bg-[var(--surface)] p-6"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="text-center">
-          <h2 className="font-display text-xl font-extrabold text-[var(--foreground)]">
+          <h2 className="font-pixel text-base text-[var(--foreground)] tracking-tighter">
             Your daily
           </h2>
           <p className="text-sm text-[var(--muted)]">
@@ -95,7 +95,7 @@ export function DailyResultSheet({ entry, dateStr, rank, solvedCount, onClose }:
         <button
           type="button"
           onClick={onClose}
-          className="font-display mt-5 w-full rounded-md bg-[var(--primary)] py-3 text-lg font-extrabold text-white shadow-md transition active:scale-[0.98]"
+          className="px-btn font-display mt-5 w-full rounded-md bg-[var(--primary)] py-3 text-lg font-extrabold text-white"
         >
           Done
         </button>

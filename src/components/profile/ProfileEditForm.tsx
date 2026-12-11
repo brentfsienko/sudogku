@@ -348,7 +348,7 @@ export function ProfileEditForm({
         type="button"
         onClick={handleDone}
         disabled={saving || usernameStatus === "checking"}
-        className="ui-button w-full rounded-md bg-[var(--foreground)] py-2.5 text-sm font-bold text-white active:scale-95 disabled:opacity-60"
+        className="px-btn ui-button w-full rounded-md bg-[var(--foreground)] py-2.5 text-sm font-bold text-white disabled:opacity-60"
       >
         {saving ? "Saving…" : "Save profile"}
       </button>

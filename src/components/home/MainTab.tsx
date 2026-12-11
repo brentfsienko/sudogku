@@ -80,17 +80,18 @@ const PUP_LEFT = PUP_NOSE_X - 128 * PUP_SCALE;
  * FEED sits centered under the streak/bones box (10rem wide). Its key is
  * 84px wide with the socket; the sheet needs 106px under its edge (the heading tucks in beside the key).
  */
-const FEED_RESERVE = 6 + (160 - 84) / 2 + 84 + 6;
+/** The bubble keeps its old right edge and is drawn over FEED's left side. */
+const BUBBLE_RIGHT_RESERVE = 6 + 84 + 6;
 const FEED_CLEARANCE = 106;
 
 /**
  * Speech bubble: just left of the FEED key, its tail reaching left to the
- * pup's jaw (art row ≈161, which is 38px + the tail's 9px under the edge).
+ * pup's jaw (art row ≈168, which is 47px + the tail's 9px under the edge).
  * Wide jaws tuck under the bubble rather than squeezing its text.
  */
-const BUBBLE_TOP = 38;
-const BUBBLE_MIN_LEFT = 124;
-const BUBBLE_MAX_LEFT = 132;
+const BUBBLE_TOP = 47;
+const BUBBLE_MIN_LEFT = 163;
+const BUBBLE_MAX_LEFT = 180;
 const BUBBLE_GAP = 10;
 const BUBBLE_MIN_TAIL = 8;
 
@@ -487,7 +488,7 @@ export function MainTab({
                 style={{
                   left: bubbleLeft,
                   top: `calc(100% + ${BUBBLE_TOP}px)`,
-                  width: `min(7.25rem, calc(100% - ${bubbleLeft + FEED_RESERVE}px))`,
+                  width: `min(7.25rem, calc(100% - ${bubbleLeft + BUBBLE_RIGHT_RESERVE}px))`,
                 }}
                 tailLength={bubbleTail}
               />

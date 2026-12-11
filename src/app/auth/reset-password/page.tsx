@@ -86,7 +86,7 @@ export default function ResetPasswordPage() {
           </p>
           <Link
             href="/"
-            className="ui-button mx-auto rounded-md bg-[var(--foreground)] px-6 py-3 text-sm font-bold text-white"
+            className="px-btn ui-button mx-auto rounded-md bg-[var(--foreground)] px-6 py-3 text-sm font-bold text-white"
           >
             Back to app
           </Link>

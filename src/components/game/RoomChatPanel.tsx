@@ -131,7 +131,7 @@ export function RoomChatPanel({ chat, myRole, onClose }: Props) {
               keepKeyboard(e);
               sendPreset(p);
             }}
-            className="font-display shrink-0 rounded-md border border-[var(--border)] bg-[var(--surface-soft)] px-3 py-1 text-xs font-bold text-[var(--foreground)] transition active:scale-95"
+            className="px-panel px-press font-display shrink-0 rounded-md bg-[var(--surface-soft)] px-3 py-1 text-xs font-bold text-[var(--foreground)] transition"
           >
             {p}
           </button>
@@ -164,7 +164,7 @@ export function RoomChatPanel({ chat, myRole, onClose }: Props) {
           }}
           disabled={!draft.trim()}
           aria-label="Send"
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-[var(--primary)] text-white transition active:scale-95 disabled:opacity-40"
+          className="px-btn flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-[var(--primary)] text-white disabled:opacity-40"
         >
           <SendIcon width={16} height={16} />
         </button>

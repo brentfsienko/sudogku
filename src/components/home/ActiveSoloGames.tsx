@@ -127,7 +127,7 @@ function ActiveSoloRow({
           <button
             type="button"
             onClick={resetSwipe}
-            className="rounded border border-[var(--border)] bg-white px-3 py-1 text-xs font-bold text-[var(--muted)] active:scale-95"
+            className="px-panel px-press rounded bg-white px-3 py-1 text-xs font-bold text-[var(--muted)]"
           >
             Keep
           </button>

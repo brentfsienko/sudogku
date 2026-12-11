@@ -401,7 +401,7 @@ function MeTab({
             type="button"
             onClick={onSignIn}
             disabled={!online}
-            className="ui-button rounded-md bg-[var(--foreground)] px-6 py-3 text-sm font-bold text-white disabled:opacity-45"
+            className="px-btn ui-button rounded-md bg-[var(--foreground)] px-6 py-3 text-sm font-bold text-white disabled:opacity-45"
           >
             {online ? "Sign in" : "Offline"}
           </button>
@@ -433,7 +433,7 @@ function MeTab({
         onCoachmarkDismiss={onCoachmarkDismiss}
       />
 
-      <div className="flex rounded-md border border-[var(--border)] bg-[var(--surface-soft)] p-1">
+      <div className="px-panel flex rounded-md bg-[var(--surface-soft)] p-1">
         {(
           [
             { id: "solo", label: "Solo" },

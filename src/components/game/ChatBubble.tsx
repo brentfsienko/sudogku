@@ -30,7 +30,7 @@ export function ChatBubble({ text, align = "center" }: Props) {
   return (
     <div className={`pointer-events-none absolute bottom-full mb-1.5 ${POSITION[align]}`}>
       {/* ~10% larger than the previous 160px / text-xs bubble */}
-      <div className="relative max-w-[176px] rounded-md bg-[var(--surface)] px-3.5 py-[0.4125rem] shadow-md">
+      <div className="relative max-w-[176px] px-panel bg-[var(--surface)] px-3.5 py-[0.4125rem]">
         <p className="font-display text-[13px] font-semibold leading-snug break-words text-[var(--foreground)]">
           {display}
         </p>

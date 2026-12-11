@@ -35,7 +35,7 @@ function JoinCodeInput({ onJoin }: { onJoin: (code: string) => void }) {
     .slice(0, ROOM_CODE_LENGTH);
 
   return (
-    <div className="mt-5 rounded-md border-2 border-[var(--border)] bg-[var(--background)] p-4">
+    <div className="px-panel mt-5 rounded-md bg-[var(--background)] p-4">
       <p className="mb-2 text-xs font-bold uppercase tracking-wide text-[var(--muted)]">
         Join by code
       </p>
@@ -54,7 +54,7 @@ function JoinCodeInput({ onJoin }: { onJoin: (code: string) => void }) {
           type="button"
           disabled={clean.length !== ROOM_CODE_LENGTH}
           onClick={() => onJoin(clean)}
-          className="rounded-md bg-[var(--foreground)] px-5 py-3 text-sm font-bold text-white disabled:opacity-40 active:scale-[0.98]"
+          className="px-btn rounded-md bg-[var(--foreground)] px-5 py-3 text-sm font-bold text-white disabled:opacity-40"
         >
           Join
         </button>
@@ -166,7 +166,7 @@ export function StartGameSheet({
             handleClose();
             onSignIn();
           }}
-          className="ui-button w-full rounded-md bg-[var(--foreground)] py-4 text-sm font-bold text-white disabled:opacity-45"
+          className="px-btn ui-button w-full rounded-md bg-[var(--foreground)] py-4 text-sm font-bold text-white disabled:opacity-45"
         >
           {online ? "Sign in" : "Offline"}
         </button>
@@ -261,7 +261,7 @@ export function StartGameSheet({
           type="button"
           onClick={() => void runSearch()}
           disabled={searching}
-          className="ui-button mb-3 w-full rounded-md bg-[var(--foreground)] py-3 text-sm font-bold text-white disabled:opacity-60"
+          className="px-btn ui-button mb-3 w-full rounded-md bg-[var(--foreground)] py-3 text-sm font-bold text-white disabled:opacity-60"
         >
           {searching ? "Searching…" : "Search"}
         </button>
@@ -307,7 +307,7 @@ export function StartGameSheet({
           type="button"
           disabled={!canConfirm}
           onClick={() => onConfirmGuests(selected)}
-          className="font-display mb-3 w-full rounded-md bg-[var(--primary)] py-3.5 text-sm font-bold text-white shadow-md transition active:scale-[0.98] disabled:opacity-40"
+          className="px-btn font-display mb-3 w-full rounded-md bg-[var(--primary)] py-3.5 text-sm font-bold text-white disabled:opacity-40"
         >
           {canConfirm
             ? `Send ${selected.length} invite${selected.length === 1 ? "" : "s"} & play`
@@ -317,7 +317,7 @@ export function StartGameSheet({
         <button
           type="button"
           onClick={handleQuickStart}
-          className="mb-1 flex w-full items-center justify-between rounded-md border-2 border-dashed border-[var(--border)] bg-white px-4 py-3 text-left transition active:scale-[0.99]"
+          className="px-panel px-press mb-1 flex w-full items-center justify-between rounded-md border-dashed bg-white px-4 py-3 text-left transition"
         >
           <div>
             <p className="font-display text-sm font-bold text-[var(--foreground)]">

@@ -72,7 +72,7 @@ export function SeoLandingPage({
 
       <main className="mx-auto max-w-3xl px-4 py-8">
         <article>
-          <h1 className="font-serif-title text-[2rem] leading-tight text-[var(--foreground)]">
+          <h1 className="font-pixel text-xl leading-tight text-[var(--foreground)] tracking-tighter">
             {h1}
           </h1>
           <p className="mt-4 text-base leading-relaxed text-[var(--muted)]">{intro}</p>
@@ -88,7 +88,7 @@ export function SeoLandingPage({
 
           {sections.map((section) => (
             <section key={section.heading} className="mt-10">
-              <h2 className="font-serif-title text-xl text-[var(--foreground)]">
+              <h2 className="font-pixel text-base text-[var(--foreground)] tracking-tighter">
                 {section.heading}
               </h2>
               {section.paragraphs.map((paragraph) => (
@@ -103,7 +103,7 @@ export function SeoLandingPage({
           ))}
 
           <section className="mt-12">
-            <h2 className="font-serif-title text-xl text-[var(--foreground)]">
+            <h2 className="font-pixel text-base text-[var(--foreground)] tracking-tighter">
               Frequently asked questions
             </h2>
             <dl className="mt-4 space-y-5">
@@ -121,7 +121,7 @@ export function SeoLandingPage({
           </section>
 
           <section className="mt-12">
-            <h2 className="font-serif-title text-xl text-[var(--foreground)]">
+            <h2 className="font-pixel text-base text-[var(--foreground)] tracking-tighter">
               More ways to play
             </h2>
             <ul className="mt-4 grid gap-3 sm:grid-cols-3">

@@ -339,7 +339,7 @@ function JoinConfirmScreen({
         aria-hidden
       />
       <div className="space-y-2">
-        <h2 className="font-display text-2xl font-extrabold text-[var(--foreground)]">
+        <h2 className="font-pixel text-lg text-[var(--foreground)] tracking-tighter">
           Game invite 🎮
         </h2>
         <p className="text-base text-[var(--muted)]">
@@ -353,14 +353,14 @@ function JoinConfirmScreen({
         <button
           type="button"
           onClick={onJoin}
-          className="font-display w-full rounded-md bg-[var(--primary)] py-3.5 font-extrabold text-white transition active:scale-[0.98]"
+          className="px-btn font-display w-full rounded-md bg-[var(--primary)] py-3.5 font-extrabold text-white"
         >
           Join game
         </button>
         <button
           type="button"
           onClick={onDecline}
-          className="font-display w-full rounded-md border-2 border-[var(--border)] bg-white py-3 font-bold text-[var(--muted)] transition active:scale-[0.98]"
+          className="px-panel px-press font-display w-full rounded-md bg-white py-3 font-bold text-[var(--muted)] transition"
         >
           No thanks
         </button>
@@ -394,7 +394,7 @@ function ConnectingScreen({
       <DogAvatar dogId="husky" size={96} />
       {failed ? (
         <>
-          <h2 className="font-display text-xl font-extrabold text-[var(--foreground)]">
+          <h2 className="font-pixel text-base text-[var(--foreground)] tracking-tighter">
             Can&apos;t reach the dog park
           </h2>
           <p className="text-sm text-[var(--muted)]">
@@ -405,7 +405,7 @@ function ConnectingScreen({
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="font-display rounded-md bg-[var(--primary)] px-6 py-3 font-extrabold text-white"
+              className="px-btn font-display rounded-md bg-[var(--primary)] px-6 py-3 font-extrabold text-white"
             >
               Try again
             </button>
@@ -504,7 +504,7 @@ function Lobby({
 
       <div className="flex flex-1 flex-col items-center justify-center gap-5">
         {/* Room code card */}
-        <div className="w-full rounded-lg bg-white p-6 text-center shadow-sm">
+        <div className="w-full px-panel bg-white p-6 text-center">
           <div className="text-sm font-semibold text-[var(--muted)]">Room code</div>
           <div className="font-display my-1 text-5xl font-extrabold tracking-[0.18em] text-[var(--primary)]">
             {code}
@@ -578,7 +578,7 @@ function Lobby({
               type="button"
               onClick={onStart}
               disabled={!canStart}
-              className="font-display w-full rounded-md bg-[var(--primary)] py-3.5 font-extrabold text-white transition active:scale-[0.98] disabled:opacity-40"
+              className="px-btn font-display w-full rounded-md bg-[var(--primary)] py-3.5 font-extrabold text-white disabled:opacity-40"
             >
               {canStart ? `Start game (${allPlayers.length} players)` : "Waiting for players…"}
             </button>

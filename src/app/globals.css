@@ -64,6 +64,28 @@
   --font-pixel: var(--font-pixel);
 }
 
+/* 8-bit everywhere: square corners and hard, offset pixel shadows. Circles
+   (rounded-full) stay round. */
+@theme {
+  --radius: 0;
+  --radius-xs: 0;
+  --radius-sm: 0;
+  --radius-md: 0;
+  --radius-lg: 0;
+  --radius-xl: 0;
+  --radius-2xl: 0;
+  --radius-3xl: 0;
+  --radius-4xl: 0;
+  --shadow: 0 2px 0 0 rgb(73 59 47 / 0.22);
+  --shadow-2xs: 0 1px 0 0 rgb(73 59 47 / 0.15);
+  --shadow-xs: 0 2px 0 0 rgb(73 59 47 / 0.18);
+  --shadow-sm: 0 2px 0 0 rgb(73 59 47 / 0.22);
+  --shadow-md: 0 3px 0 0 rgb(73 59 47 / 0.3);
+  --shadow-lg: 0 4px 0 0 rgb(73 59 47 / 0.35);
+  --shadow-xl: 0 6px 0 0 rgb(73 59 47 / 0.35);
+  --shadow-2xl: 0 8px 0 0 rgb(73 59 47 / 0.35);
+}
+
 * {
   -webkit-tap-highlight-color: transparent;
 }
@@ -493,6 +515,46 @@ button {
   letter-spacing: -0.04em;
   text-transform: uppercase;
   color: var(--foreground);
+}
+
+/* Solid action buttons: dark pixel outline, a hard shadow that presses
+   flat, and a pixel-font label like the Play / Start chips. */
+.px-btn {
+  border-radius: 0;
+  border: 2px solid #2b2119;
+  box-shadow: 0 3px 0 0 #2b2119;
+  font-family: var(--font-pixel), monospace;
+  font-weight: 400;
+  font-size: 11px;
+  line-height: 1.25;
+  letter-spacing: -0.04em;
+  text-transform: uppercase;
+  transition: transform 60ms steps(2, end), box-shadow 60ms steps(2, end);
+}
+.px-btn:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 0 0 0 #2b2119;
+}
+
+/* Dialogs and sheets: a thick dark frame and a deep hard shadow. */
+.px-dialog {
+  border-radius: 0;
+  border: 3px solid var(--foreground);
+  box-shadow: 0 6px 0 0 rgba(43, 33, 25, 0.5);
+}
+
+/* Toast descriptions stay in the typewriter face so they're easy to read. */
+.px-toast-desc {
+  font-family: var(--typewriter) !important;
+  font-size: 12px !important;
+  letter-spacing: 0.01em !important;
+  color: #6b5a49 !important;
+}
+
+/* Text fields: square, with a dark 2px pixel outline until focused. */
+.ui-input[class*="border-[var(--border)]"]:not(:focus) {
+  border-width: 2px;
+  border-color: var(--foreground);
 }
 
 /* Dark readouts on the sky (streak / bones, hunger meter) */

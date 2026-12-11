@@ -109,7 +109,7 @@ export function ChatSheet({ chat, myRole, onClose }: Props) {
       />
 
       <div
-        className={`absolute inset-x-4 z-10 mx-auto flex max-w-md flex-col overflow-hidden rounded-lg bg-white shadow-xl ${closing ? "animate-sheet-down" : "animate-sheet-up"}`}
+        className={`absolute inset-x-4 z-10 mx-auto flex max-w-md flex-col overflow-hidden px-dialog bg-white ${closing ? "animate-sheet-down" : "animate-sheet-up"}`}
         style={{
           bottom: keyboardOpen
             ? GAP

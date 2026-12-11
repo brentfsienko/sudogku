@@ -126,7 +126,7 @@ export function IosInstallCoach({ ready, accountSeenPlatforms, onFinished }: Pro
       )}
 
       <div className="relative z-10 mx-auto flex min-h-0 w-full max-w-sm flex-1 flex-col justify-center px-4 py-3">
-        <div className="animate-float-in max-h-full overflow-y-auto rounded-lg bg-white p-4 shadow-2xl">
+        <div className="animate-float-in max-h-full overflow-y-auto px-dialog bg-white p-4">
           <div className="mb-2 flex items-center gap-2">
             <span className="text-[var(--primary)]">
               <PawIcon width={22} height={22} />
@@ -149,7 +149,7 @@ export function IosInstallCoach({ ready, accountSeenPlatforms, onFinished }: Pro
                   <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded bg-[var(--foreground)] text-xs font-bold text-white">
                     {i + 1}
                   </span>
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-white text-[var(--foreground)] shadow-sm">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center px-panel bg-white text-[var(--foreground)]">
                     {step.icon}
                   </span>
                   <div className="min-w-0 text-left">
@@ -173,7 +173,7 @@ export function IosInstallCoach({ ready, accountSeenPlatforms, onFinished }: Pro
           <button
             type="button"
             onClick={dismiss}
-            className="ui-button mt-4 w-full rounded-md bg-[var(--foreground)] py-2.5 text-sm font-bold text-white active:scale-95"
+            className="px-btn ui-button mt-4 w-full rounded-md bg-[var(--foreground)] py-2.5 text-sm font-bold text-white"
           >
             got it 🐾
           </button>
@@ -195,7 +195,7 @@ function ChromeTarget({ platform }: { platform: InstallPlatform }) {
   return (
     <div className="relative flex h-14 w-14 items-center justify-center">
       <span className="absolute inset-0 animate-ping rounded bg-[var(--primary)] opacity-40" />
-      <span className="relative flex h-14 w-14 items-center justify-center rounded bg-white text-[var(--foreground)] shadow-lg">
+      <span className="relative flex h-14 w-14 items-center justify-center px-dialog bg-white text-[var(--foreground)]">
         {pointIcon(platform)}
       </span>
     </div>

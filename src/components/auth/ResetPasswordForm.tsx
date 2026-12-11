@@ -81,7 +81,7 @@ export function ResetPasswordForm() {
         type="button"
         onClick={submit}
         disabled={status === "loading"}
-        className="ui-button w-full rounded-md bg-[var(--primary)] py-3.5 text-sm font-bold text-white active:scale-[0.98] disabled:opacity-60"
+        className="px-btn ui-button w-full rounded-md bg-[var(--primary)] py-3.5 text-sm font-bold text-white disabled:opacity-60"
       >
         {status === "loading" ? "Saving…" : "Save new password"}
       </button>

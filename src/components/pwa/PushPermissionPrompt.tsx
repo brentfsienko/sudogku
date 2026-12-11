@@ -18,14 +18,14 @@ export function PushPermissionPrompt({ onAllow, onDismiss }: Props) {
       aria-modal="true"
       aria-labelledby="push-prompt-title"
     >
-      <div className="animate-pop w-full max-w-sm rounded-lg bg-[var(--surface)] p-6 shadow-2xl">
+      <div className="animate-pop w-full max-w-sm px-dialog bg-[var(--surface)] p-6">
         <div className="flex flex-col items-center gap-2 text-center">
           <span className="text-[var(--primary)]">
             <PawIcon width={36} height={36} />
           </span>
           <h2
             id="push-prompt-title"
-            className="font-display text-xl font-extrabold text-[var(--foreground)]"
+            className="font-pixel text-base text-[var(--foreground)] tracking-tighter"
           >
             Enable notifications?
           </h2>
@@ -38,14 +38,14 @@ export function PushPermissionPrompt({ onAllow, onDismiss }: Props) {
           <button
             type="button"
             onClick={onAllow}
-            className="font-display w-full rounded-md bg-[var(--primary)] py-3 text-base font-extrabold text-white shadow-sm active:scale-[0.98]"
+            className="px-btn font-display w-full rounded-md bg-[var(--primary)] py-3 text-base font-extrabold text-white"
           >
             Enable
           </button>
           <button
             type="button"
             onClick={onDismiss}
-            className="font-display w-full rounded-md border-2 border-[var(--border)] bg-white py-3 text-base font-extrabold text-[var(--foreground)] active:scale-[0.98]"
+            className="px-panel px-press font-display w-full rounded-md bg-white py-3 text-base font-extrabold text-[var(--foreground)]"
           >
             Not now
           </button>
