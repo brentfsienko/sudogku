@@ -23,6 +23,7 @@ import { HungerMeter } from "@/components/home/HungerMeter";
 import { FeedButton } from "@/components/home/FeedButton";
 import { PupTear } from "@/components/home/PupTear";
 import { displayDogId } from "@/lib/dogs/display";
+import { pupArt } from "@/lib/pup/art";
 import {
   feedPupState,
   pupFedLine,
@@ -60,6 +61,15 @@ const PUP_ABOVE_EDGE = 122;
  * wordmark (header padding 20px + the D's middle at 92px of the 35px-tall logo).
  */
 const PUP_LEFT = 20 + 92 - 128 + 2;
+
+/**
+ * Lowest the speech bubble may sit (its bottom, in the head art's px) and
+ * still clear the wordmark when it wraps to two lines.
+ */
+const BUBBLE_MIN_SEAT = 10;
+/** Shortest tail, and how far the bubble may tuck over tall ears or hats. */
+const BUBBLE_MIN_TAIL = 12;
+const BUBBLE_EAR_OVERLAP = 8;
 
 /** Min height for white sheet so it reaches the nav when content is short. */
 const PLAY_SHEET_MIN_HEIGHT = `calc(var(--app-height, 100dvh) - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 1.75rem - 2.75rem - 0.75rem - ${PUP_SADDLE_HEIGHT} - 3.5rem)`;
@@ -148,6 +158,18 @@ export function MainTab({
     : null;
   const pupTint =
     pup.phase === "dying" ? "pup-dying" : pup.phase === "ill" ? "pup-ill" : "";
+  const shownDogId = displayDogId(readyData?.profile.dogId ?? data.profile.dogId, {
+    username: readyData?.profile.username ?? data.profile.username,
+    email: userData.user?.email,
+    userData: readyData ?? data,
+  });
+  // Seat the bubble just over the pup's head so its tail reaches the face;
+  // tall ears and hats may tuck a little under it.
+  const art = pupArt(shownDogId);
+  const bubbleSeat = Math.max(
+    BUBBLE_MIN_SEAT,
+    Math.min(art.head - BUBBLE_MIN_TAIL, art.crown + BUBBLE_EAR_OVERLAP),
+  );
 
   useEffect(() => {
     if (!statsReady || readySent.current || !onReady) return;
@@ -336,15 +358,7 @@ export function MainTab({
                         bare
                       />
                     </span>
-                    {statsReady && pup.needsBones && (
-                      <PupTear
-                        dogId={displayDogId(userData.data.profile.dogId, {
-                          username: userData.data.profile.username,
-                          email: userData.user?.email,
-                          userData: userData.data,
-                        })}
-                      />
-                    )}
+                    {statsReady && pup.needsBones && <PupTear dogId={shownDogId} />}
                   </span>
                   {/* Tap target is the head only, not the art's empty corners */}
                   <span
@@ -359,6 +373,8 @@ export function MainTab({
                   reopenToken={greetingReopenToken}
                   hungerLine={hungerLine}
                   reaction={pupReaction}
+                  bottom={PUP_SIZE - bubbleSeat}
+                  tailLength={art.head - bubbleSeat}
                 />
               )}
             </div>
@@ -384,7 +400,7 @@ export function MainTab({
                 ) : (
                   <>
                     <div
-                      className="absolute bottom-full right-0 mb-2 h-[6.5rem] w-full animate-pulse bg-[var(--foreground)]/25"
+                      className="absolute bottom-full right-0 mb-2 h-[6.5rem] w-full animate-pulse rounded-t-full bg-[var(--foreground)]/25"
                       aria-hidden
                     />
                     <div

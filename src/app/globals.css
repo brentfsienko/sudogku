@@ -595,3 +595,15 @@ button {
 @media (prefers-reduced-motion: reduce) {
   .animate-pup-tear { animation: none; transform: translateY(10px); }
 }
+
+/* Hunger meter: the needle's notch breathes a little brighter. */
+@keyframes meter-halo {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+.animate-meter-halo {
+  animation: meter-halo 1.8s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-meter-halo { animation: none; opacity: 0.8; }
+}

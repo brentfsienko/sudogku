@@ -25,25 +25,44 @@ type Props = {
   hungerLine?: string | null;
   /** One-off line (e.g. after a feed); a new token shows it. */
   reaction?: { text: string; token: number } | null;
+  /** Bubble's bottom edge, measured up from the bottom of the pup's box. */
+  bottom: number;
+  /** How far the tail reaches down to the pup's head, in px. */
+  tailLength: number;
 };
 
 const APPEAR_DELAY_MS = 750;
 /** Per-character delay — 50% slower than the original 38ms. */
 const CHAR_MS = 76;
 
-/** Stepped 8-bit speech tail (2px "pixels"), pointing down-left at the pup. */
-const TAIL_PIXELS: Array<[number, number, "b" | "f"]> = [
-  [1, 0, "f"], [2, 0, "f"], [3, 0, "f"], [4, 0, "f"],
-  [0, 1, "b"], [1, 1, "f"], [2, 1, "f"], [3, 1, "f"], [4, 1, "b"],
-  [0, 2, "b"], [1, 2, "f"], [2, 2, "f"], [3, 2, "b"],
-  [0, 3, "b"], [1, 3, "f"], [2, 3, "b"],
-  [0, 4, "b"], [1, 4, "b"],
-  [0, 5, "b"],
-];
-const TAIL_SHADOW = TAIL_PIXELS.map(
-  ([x, y, c]) =>
-    `${x * 2}px ${y * 2}px 0 0 ${c === "b" ? "var(--foreground)" : "#fff6d6"}`,
-).join(", ");
+/** Tail sits this far in from the bubble's left edge (over the pup's face). */
+const TAIL_LEFT = 62;
+
+/**
+ * Stepped 8-bit speech tail in 2px "pixels" that tapers from 5 wide to a
+ * point, leaning left as it drops `length` px to the pup's head. Row 0 sits
+ * over the bubble's bottom border so the bubble opens into the tail.
+ */
+function tailShadow(length: number): string {
+  const rows = Math.max(4, Math.round(length / 2));
+  const lean = Math.min(4, Math.max(1, Math.round(rows / 4)));
+  const px: Array<[number, number, "b" | "f"]> = [];
+  for (let x = 1; x <= 4; x++) px.push([x, 0, "f"]);
+  for (let r = 1; r <= rows; r++) {
+    const t = rows === 1 ? 1 : (r - 1) / (rows - 1);
+    const left = Math.round(-lean * t);
+    const right = Math.round(4 + (-lean - 4) * t);
+    for (let x = left; x <= right; x++) {
+      px.push([x, r, x === left || x === right ? "b" : "f"]);
+    }
+  }
+  return px
+    .map(
+      ([x, y, c]) =>
+        `${x * 2}px ${y * 2}px 0 0 ${c === "b" ? "var(--foreground)" : "#fff6d6"}`,
+    )
+    .join(", ");
+}
 
 function TypeCursor() {
   return (
@@ -59,6 +78,8 @@ export function DogGreetingBubble({
   reopenToken = 0,
   hungerLine = null,
   reaction = null,
+  bottom,
+  tailLength,
 }: Props) {
   const [greeting, setGreeting] = useState<string | null>(null);
   const [reactionText, setReactionText] = useState<string | null>(null);
@@ -172,8 +193,10 @@ export function DogGreetingBubble({
 
   return (
     <div
-      /* Floats above the pup's head, under the wordmark and left of the hunger meter */
-      className="absolute bottom-[calc(100%-1.5rem)] left-[4.375rem] z-[70] w-[min(9.5rem,calc(100vw-14.5rem))]"
+      /* Perched just above the pup's head (under the wordmark, left of the
+         hunger meter), with its tail reaching down to the pup. */
+      className="absolute left-[4.375rem] z-[70] w-[min(9.5rem,calc(100vw-14.5rem))]"
+      style={{ bottom }}
       role="status"
     >
       <button
@@ -191,8 +214,8 @@ export function DogGreetingBubble({
       >
         <span
           aria-hidden
-          className="pointer-events-none absolute left-[42px] top-full h-[2px] w-[2px]"
-          style={{ boxShadow: TAIL_SHADOW }}
+          className="pointer-events-none absolute top-full h-[2px] w-[2px]"
+          style={{ left: TAIL_LEFT, boxShadow: tailShadow(tailLength) }}
         />
 
         <p className="font-typewriter line-clamp-2 break-words text-[11px] font-normal leading-snug text-[var(--foreground)]">
