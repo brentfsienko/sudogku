@@ -86,9 +86,9 @@ const PHASE_LABEL: Record<PupPhase, string> = {
 };
 
 /**
- * Half-circle hunger gauge: 12 glowing notches of 15°, red half
+ * Half-circle hunger gauge: 12 notches of 15°, red half
  * "Needs bones", green half "Full", in a dome-shaped frame. The needle sits
- * in the notch for `level` (0–11).
+ * in the notch for `level` (0–11), and only that notch glows.
  */
 export function HungerMeter({ level, phase, className }: Props) {
   const uid = useId().replace(/:/g, "");
@@ -116,8 +116,8 @@ export function HungerMeter({ level, phase, className }: Props) {
         aria-hidden
       >
         <defs>
-          {/* Crisp notch with a soft bloom around it */}
-          <filter id={glowId} x="-30%" y="-30%" width="160%" height="160%">
+          {/* Crisp notch with a soft bloom around it (the needle's notch only) */}
+          <filter id={glowId} x="-50%" y="-50%" width="200%" height="200%">
             <feGaussianBlur in="SourceGraphic" stdDeviation="2.4" result="bloom" />
             <feMerge>
               <feMergeNode in="bloom" />
@@ -125,54 +125,34 @@ export function HungerMeter({ level, phase, className }: Props) {
               <feMergeNode in="SourceGraphic" />
             </feMerge>
           </filter>
-          {/* Wide, soft light spilling onto the frame */}
-          <filter id={haloId} x="-50%" y="-50%" width="200%" height="200%">
+          {/* Wide, soft light behind the needle's notch */}
+          <filter id={haloId} x="-80%" y="-80%" width="260%" height="260%">
             <feGaussianBlur stdDeviation="4" />
           </filter>
         </defs>
 
-        <path d={FRAME_PATH} fill="#2b2119" stroke="#1a130d" strokeWidth={SW} />
+        {/* Same face and border as the streak/bones box */}
+        <path d={FRAME_PATH} fill="var(--foreground)" stroke="#2b2119" strokeWidth={SW} />
 
-        {/* Light from the whole arc spilling onto the dark frame */}
-        <g filter={`url(#${haloId})`} opacity={0.75}>
-          {notches.map((i) => (
-            <path key={i} d={notchPath(i, R_OUT + 2, R_IN - 2)} fill={NOTCH_COLORS[i]} />
-          ))}
-        </g>
+        {notches.map((i) =>
+          i === level ? null : (
+            <g key={i} opacity={0.85}>
+              <path d={notchPath(i)} fill={NOTCH_COLORS[i]} />
+              <path d={notchPath(i, R_OUT - 0.75, SHINE_R)} fill="#ffffff" opacity={0.3} />
+            </g>
+          ),
+        )}
 
-        {/* Extra, pulsing light around the needle's notch */}
+        {/* Only the needle's notch glows: a slow pulsing halo plus a bloom */}
         <path
           d={notchPath(level, R_OUT + 5, R_IN - 5)}
           fill={NOTCH_COLORS[level]}
           filter={`url(#${haloId})`}
           className="animate-meter-halo"
         />
-
-        <g filter={`url(#${glowId})`}>
-          {notches.map((i) => (
-            <path
-              key={i}
-              d={notchPath(i)}
-              fill={NOTCH_COLORS[i]}
-              opacity={i === level ? 1 : 0.9}
-            />
-          ))}
-        </g>
-
-        {notches.map((i) => (
-          <path
-            key={i}
-            d={notchPath(i, R_OUT - 0.75, SHINE_R)}
-            fill="#ffffff"
-            opacity={i === level ? 0.55 : 0.35}
-          />
-        ))}
-        <path
-          d={notchPath(level)}
-          fill="none"
-          stroke="#fff6d6"
-          strokeWidth={1.5}
-        />
+        <path d={notchPath(level)} fill={NOTCH_COLORS[level]} filter={`url(#${glowId})`} />
+        <path d={notchPath(level, R_OUT - 0.75, SHINE_R)} fill="#ffffff" opacity={0.5} />
+        <path d={notchPath(level)} fill="none" stroke="#fff6d6" strokeWidth={1.5} />
 
         {/* Needle: drawn pointing left, rotated clockwise into its notch. */}
         <g
@@ -190,7 +170,7 @@ export function HungerMeter({ level, phase, className }: Props) {
             <polygon
               points={`${CX + 2},${CY - 3} ${CX - (R_OUT - 3)},${CY} ${CX + 2},${CY + 3}`}
               fill="#fff6d6"
-              stroke="#1a130d"
+              stroke="#2b2119"
               strokeWidth={1}
               strokeLinejoin="miter"
             />
@@ -202,7 +182,7 @@ export function HungerMeter({ level, phase, className }: Props) {
           width={10}
           height={10}
           fill="#fff6d6"
-          stroke="#1a130d"
+          stroke="#2b2119"
           strokeWidth={1.5}
           shapeRendering="crispEdges"
         />
@@ -211,7 +191,7 @@ export function HungerMeter({ level, phase, className }: Props) {
           y={CY - 2}
           width={4}
           height={4}
-          fill="#1a130d"
+          fill="#2b2119"
           shapeRendering="crispEdges"
         />
 
