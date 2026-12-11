@@ -574,5 +574,24 @@ button {
 }
 .pup-dying {
   filter: grayscale(0.95) brightness(0.88) contrast(0.95);
+}
+/* On the wrapper (not the tinted art) so the tear droops with the head. */
+.pup-droop {
   animation: pup-faint 3.2s steps(4, end) infinite;
+}
+
+/* Pixel tear: wells up under the eye, rolls down the cheek, drips off. */
+@keyframes pup-tear {
+  0% { transform: translateY(0) scale(0.2); opacity: 0; }
+  14% { transform: translateY(0) scale(1); opacity: 1; }
+  32% { transform: translateY(3px) scale(1); opacity: 1; }
+  82% { transform: translateY(33px) scale(1); opacity: 1; }
+  100% { transform: translateY(42px) scale(0.75); opacity: 0; }
+}
+.animate-pup-tear {
+  transform-origin: 50% 0;
+  animation: pup-tear 2.8s steps(14, end) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-pup-tear { animation: none; transform: translateY(10px); }
 }

@@ -21,6 +21,8 @@ import { StreakBonePill } from "@/components/home/StreakBonePill";
 import { DailySection } from "@/components/home/DailySection";
 import { HungerMeter } from "@/components/home/HungerMeter";
 import { FeedButton } from "@/components/home/FeedButton";
+import { PupTear } from "@/components/home/PupTear";
+import { displayDogId } from "@/lib/dogs/display";
 import {
   feedPupState,
   pupFedLine,
@@ -42,13 +44,22 @@ const PLAY_HEADER_HEIGHT =
   "calc(env(safe-area-inset-top) + 1.75rem + 2.75rem + 0.75rem)";
 
 /** Sky band between the title and the white sheet; the pup's head sits on its edge. */
-const PUP_SADDLE_HEIGHT = "7rem";
+const PUP_SADDLE_HEIGHT = "8.5rem";
 
 /** Pup head size on the Play tab (2× the old 128px; native size of the art). */
 const PUP_SIZE = 256;
 
-/** How far the head box reaches above the sheet edge (rest hangs below). */
-const PUP_ABOVE_EDGE = 148;
+/**
+ * How far the head box reaches above the sheet edge: the face's middle sits
+ * on the edge, level with the streak/bones box.
+ */
+const PUP_ABOVE_EDGE = 122;
+
+/**
+ * Head box left edge: puts the pup's nose (art x≈128) under the "D" of the
+ * wordmark (header padding 20px + the D's middle at 92px of the 35px-tall logo).
+ */
+const PUP_LEFT = 20 + 92 - 128 + 2;
 
 /** Min height for white sheet so it reaches the nav when content is short. */
 const PLAY_SHEET_MIN_HEIGHT = `calc(var(--app-height, 100dvh) - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 1.75rem - 2.75rem - 0.75rem - ${PUP_SADDLE_HEIGHT} - 3.5rem)`;
@@ -135,7 +146,7 @@ export function MainTab({
   const hungerLine = statsReady
     ? pupHungerLine(pup, userData.user?.id ?? "guest")
     : null;
-  const pupLook =
+  const pupTint =
     pup.phase === "dying" ? "pup-dying" : pup.phase === "ill" ? "pup-ill" : "";
 
   useEffect(() => {
@@ -289,8 +300,9 @@ export function MainTab({
           {/* Dog saddle — sky band above the sheet; the pup's head sits on its edge */}
           <div className="relative shrink-0" style={{ height: PUP_SADDLE_HEIGHT }}>
             <div
-              className="pointer-events-none absolute left-1 z-[60] sm:left-3"
+              className="pointer-events-none absolute z-[60]"
               style={{
+                left: PUP_LEFT,
                 top: `calc(100% - ${PUP_ABOVE_EDGE}px)`,
                 width: PUP_SIZE,
                 height: PUP_SIZE,
@@ -311,17 +323,28 @@ export function MainTab({
                   aria-label="Show pup message"
                 >
                   <span
-                    className={`block ${pupLook}`}
+                    className={`relative block ${pup.phase === "dying" ? "pup-droop" : ""}`}
                     style={{ transformOrigin: "50% 75%" }}
                   >
-                    <DogAvatar
-                      dogId={userData.data.profile.dogId}
-                      username={userData.data.profile.username}
-                      email={userData.user?.email}
-                      userData={userData.data}
-                      size={PUP_SIZE}
-                      bare
-                    />
+                    <span className={`block ${pupTint}`}>
+                      <DogAvatar
+                        dogId={userData.data.profile.dogId}
+                        username={userData.data.profile.username}
+                        email={userData.user?.email}
+                        userData={userData.data}
+                        size={PUP_SIZE}
+                        bare
+                      />
+                    </span>
+                    {statsReady && pup.needsBones && (
+                      <PupTear
+                        dogId={displayDogId(userData.data.profile.dogId, {
+                          username: userData.data.profile.username,
+                          email: userData.user?.email,
+                          userData: userData.data,
+                        })}
+                      />
+                    )}
                   </span>
                   {/* Tap target is the head only, not the art's empty corners */}
                   <span
@@ -344,28 +367,28 @@ export function MainTab({
           <div className="relative">
             {/* Hunger meter stacked on the streak/bones counter, centered on the sheet edge */}
             <div className="pointer-events-none absolute right-1.5 top-0 z-50 sm:right-3">
-              <div className="relative -translate-y-1/2">
+              <div className="relative w-[10rem] -translate-y-1/2">
                 {statsReady ? (
                   <>
                     <HungerMeter
                       level={pup.level}
                       phase={pup.phase}
-                      className="absolute bottom-full right-0 mb-2 w-[7.75rem]"
+                      className="absolute bottom-full right-0 mb-2 w-full"
                     />
                     <StreakBonePill
                       streak={streak}
                       bones={bones}
-                      className="pointer-events-auto"
+                      className="pointer-events-auto w-full justify-between"
                     />
                   </>
                 ) : (
                   <>
                     <div
-                      className="absolute bottom-full right-0 mb-2 h-[4.75rem] w-[7.75rem] animate-pulse bg-[var(--foreground)]/25"
+                      className="absolute bottom-full right-0 mb-2 h-[6.5rem] w-full animate-pulse bg-[var(--foreground)]/25"
                       aria-hidden
                     />
                     <div
-                      className="h-10 w-[9.5rem] animate-pulse bg-[var(--foreground)]/25"
+                      className="h-11 w-full animate-pulse bg-[var(--foreground)]/25"
                       aria-hidden
                     />
                   </>
@@ -379,10 +402,10 @@ export function MainTab({
             >
               {/* Room for the big pup head; FEED sits just under the counter,
                   level with the first section heading. */}
-              <div className="relative h-20">
+              <div className="relative h-28">
                 {statsReady && (
                   <FeedButton
-                    className="absolute right-3 top-6 z-40"
+                    className="absolute right-[30px] top-9 z-40"
                     bones={bones}
                     full={pup.full}
                     onFeed={userData.feedPup}

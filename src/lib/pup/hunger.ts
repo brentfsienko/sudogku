@@ -6,6 +6,9 @@
  * green). Every whole day without a feed moves it one notch left; every feed
  * moves it one notch right. Notches 0–5 are the red half.
  *
+ * How the pup looks and what it says follow the needle, so a starving pup
+ * perks up a notch at a time as it's fed.
+ *
  * Days are the player's local calendar days, like the play streak.
  */
 
@@ -26,7 +29,10 @@ export type PupState = {
   updatedAt: number;
 };
 
-/** healthy = fed today; hungry = missed 1+ days; ill = a week; dying = a month. */
+/**
+ * Where the needle sits: healthy = green half (6–11); hungry = 3–5;
+ * ill = 1–2; dying = pinned at 0.
+ */
 export type PupPhase = "healthy" | "hungry" | "ill" | "dying";
 
 export type PupStatus = {
@@ -73,10 +79,10 @@ export function pupMissedDays(state: PupState, today = pupDayKey()): number {
   return Math.max(0, daysBetween(state.fedDay, today) - 1);
 }
 
-export function pupPhaseFor(missedDays: number): PupPhase {
-  if (missedDays >= 30) return "dying";
-  if (missedDays >= 7) return "ill";
-  if (missedDays >= 1) return "hungry";
+export function pupPhaseFor(level: number): PupPhase {
+  if (level <= 0) return "dying";
+  if (level <= 2) return "ill";
+  if (level < PUP_RED_BELOW) return "hungry";
   return "healthy";
 }
 
@@ -90,7 +96,7 @@ export function pupStatus(
   return {
     level,
     missedDays,
-    phase: pupPhaseFor(missedDays),
+    phase: pupPhaseFor(level),
     needsBones: level < PUP_RED_BELOW,
     full: level >= PUP_FULL_LEVEL,
   };
@@ -132,6 +138,7 @@ export function normalizePup(raw: unknown): PupState | undefined {
 
 /* ── What the pup says while the needle is in the red ───────────────────── */
 
+/** Right after a feed that left the needle in the red. */
 const STILL_HUNGRY = [
   "thank u!! …one more bone?",
   "my tummy's still rumbly",
@@ -150,7 +157,7 @@ const ILL = [
   "i don't feel so good… bone pls",
   "so weak… need a bone…",
   "*whimper* please feed me",
-  "it's been a week… i miss bones",
+  "my legs are wobbly… bone?",
 ];
 
 const DYING = [
@@ -160,8 +167,7 @@ const DYING = [
   "one… last… bone… please…",
 ];
 
-const HUNGER_LINES: Record<PupPhase, string[]> = {
-  healthy: STILL_HUNGRY,
+const HUNGER_LINES: Record<Exclude<PupPhase, "healthy">, string[]> = {
   hungry: HUNGRY,
   ill: ILL,
   dying: DYING,
@@ -182,7 +188,7 @@ export function pupHungerLine(
   seed: string,
   now = Date.now(),
 ): string | null {
-  if (!status.needsBones) return null;
+  if (status.phase === "healthy") return null;
   const pool = HUNGER_LINES[status.phase];
   return pool[hashSeed(`${seed}|${pupDayKey(now)}|${status.phase}`) % pool.length]!;
 }
@@ -192,5 +198,6 @@ const FED_LINES = ["nom nom nom!", "crunch crunch… yum!", "best. bone. ever.",
 /** What the pup says right after a feed. */
 export function pupFedLine(status: PupStatus): string {
   if (status.full) return "so full… thank you!!";
-  return FED_LINES[Math.floor(Math.random() * FED_LINES.length)]!;
+  const pool = status.needsBones ? STILL_HUNGRY : FED_LINES;
+  return pool[Math.floor(Math.random() * pool.length)]!;
 }

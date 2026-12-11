@@ -172,8 +172,8 @@ export function DogGreetingBubble({
 
   return (
     <div
-      /* Sits over the pup's head, clear of the hunger meter on the right */
-      className="absolute bottom-[calc(100%-3.75rem)] left-[6.5rem] z-[70] w-[min(9rem,calc(100vw-15.5rem))]"
+      /* Floats above the pup's head, under the wordmark and left of the hunger meter */
+      className="absolute bottom-[calc(100%-1.5rem)] left-[4.375rem] z-[70] w-[min(9.5rem,calc(100vw-14.5rem))]"
       role="status"
     >
       <button
@@ -191,7 +191,7 @@ export function DogGreetingBubble({
       >
         <span
           aria-hidden
-          className="pointer-events-none absolute left-[6px] top-full h-[2px] w-[2px]"
+          className="pointer-events-none absolute left-[42px] top-full h-[2px] w-[2px]"
           style={{ boxShadow: TAIL_SHADOW }}
         />
 

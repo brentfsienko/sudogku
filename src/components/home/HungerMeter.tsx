@@ -20,21 +20,23 @@ const R_IN = 31;
 /** Gap between notches, in degrees, so each reads as its own block. */
 const GAP = 1.6;
 
-/** Far left (deep red) → middle → far right (deep green). */
+/** Far left (deep cherry red) → hot red-orange | lime → far right (emerald). */
 const NOTCH_COLORS = [
-  "#b02e29",
-  "#c3372f",
-  "#d34236",
-  "#df4f40",
-  "#e85e4c",
-  "#ef6e58",
-  "#8fd472",
-  "#7cc963",
-  "#6abd56",
-  "#59b14b",
-  "#4aa443",
-  "#3c973b",
+  "#c8001e",
+  "#e0001f",
+  "#f70d26",
+  "#ff2a2a",
+  "#ff4a26",
+  "#ff6a1f",
+  "#a8f22a",
+  "#7fe82c",
+  "#52dc31",
+  "#27cc3a",
+  "#0cb945",
+  "#00a650",
 ];
+/** Thin band along each notch's outer edge, for a pixel-art shine. */
+const SHINE_R = R_OUT - 4;
 
 function point(deg: number, radius: number): string {
   const a = (deg * Math.PI) / 180;
@@ -43,14 +45,14 @@ function point(deg: number, radius: number): string {
   return `${x.toFixed(2)} ${y.toFixed(2)}`;
 }
 
-function notchPath(i: number): string {
+function notchPath(i: number, outer = R_OUT, inner = R_IN): string {
   const a0 = i * PUP_NOTCH_DEGREES + GAP / 2;
   const a1 = (i + 1) * PUP_NOTCH_DEGREES - GAP / 2;
   return [
-    `M ${point(a0, R_OUT)}`,
-    `A ${R_OUT} ${R_OUT} 0 0 1 ${point(a1, R_OUT)}`,
-    `L ${point(a1, R_IN)}`,
-    `A ${R_IN} ${R_IN} 0 0 0 ${point(a0, R_IN)}`,
+    `M ${point(a0, outer)}`,
+    `A ${outer} ${outer} 0 0 1 ${point(a1, outer)}`,
+    `L ${point(a1, inner)}`,
+    `A ${inner} ${inner} 0 0 0 ${point(a0, inner)}`,
     "Z",
   ].join(" ");
 }
@@ -79,7 +81,7 @@ export function HungerMeter({ level, phase, className }: Props) {
       aria-valuemax={PUP_NOTCHES - 1}
       aria-valuenow={level}
       aria-valuetext={red ? "Needs bones" : "Full enough"}
-      className={`px-readout bg-[var(--foreground)] px-1.5 pb-1.5 pt-1 ${className ?? ""}`}
+      className={`px-readout bg-[var(--foreground)] px-2 pb-2 pt-1.5 ${className ?? ""}`}
     >
       <svg
         viewBox={`0 0 ${W} 62`}
@@ -87,16 +89,28 @@ export function HungerMeter({ level, phase, className }: Props) {
         className="block"
         aria-hidden
       >
-        {Array.from({ length: PUP_NOTCHES }, (_, i) => (
-          <path
-            key={i}
-            d={notchPath(i)}
-            fill={NOTCH_COLORS[i]}
-            opacity={i === level ? 1 : 0.82}
-            stroke={i === level ? "#fff6d6" : "none"}
-            strokeWidth={i === level ? 1.5 : 0}
-          />
-        ))}
+        {Array.from({ length: PUP_NOTCHES }, (_, i) => {
+          const here = i === level;
+          return (
+            <g
+              key={i}
+              opacity={here ? 1 : 0.88}
+              style={
+                here
+                  ? { filter: `drop-shadow(0 0 2.5px ${NOTCH_COLORS[i]})` }
+                  : undefined
+              }
+            >
+              <path
+                d={notchPath(i)}
+                fill={NOTCH_COLORS[i]}
+                stroke={here ? "#fff6d6" : "none"}
+                strokeWidth={here ? 1.5 : 0}
+              />
+              <path d={notchPath(i, R_OUT - 0.75, SHINE_R)} fill="#ffffff" opacity={0.35} />
+            </g>
+          );
+        })}
 
         {/* Needle: drawn pointing left, rotated clockwise into its notch. */}
         <g
@@ -139,9 +153,9 @@ export function HungerMeter({ level, phase, className }: Props) {
           shapeRendering="crispEdges"
         />
       </svg>
-      <div className="mt-0.5 flex items-end justify-between font-pixel text-[6px] uppercase leading-none tracking-normal">
-        <span className="text-[#ff9a88]">Needs bones</span>
-        <span className="text-[#9be08a]">Full</span>
+      <div className="mt-1 flex items-end justify-between font-pixel text-[7px] uppercase leading-none tracking-normal">
+        <span className="text-[#ff5a4a]">Needs bones</span>
+        <span className="text-[#7fe82c]">Full</span>
       </div>
     </div>
   );
