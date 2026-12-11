@@ -78,10 +78,10 @@ const PUP_LEFT = PUP_NOSE_X - 128 * PUP_SCALE;
 
 /**
  * FEED sits under the streak/bones box, flush with its right edge. Its key is
- * 84px wide with the socket; the sheet needs 122px under its edge to clear it.
+ * 84px wide with the socket; the sheet needs 106px under its edge (the heading tucks in beside the key).
  */
 const FEED_RESERVE = 6 + 84 + 6;
-const FEED_CLEARANCE = 122;
+const FEED_CLEARANCE = 106;
 
 /**
  * Speech bubble: just left of the FEED key, its tail reaching left to the
