@@ -22,6 +22,7 @@ import { DailySection } from "@/components/home/DailySection";
 import { HungerMeter } from "@/components/home/HungerMeter";
 import { FeedButton } from "@/components/home/FeedButton";
 import { PupTear } from "@/components/home/PupTear";
+import { PupHearts } from "@/components/home/PupHearts";
 import { displayDogId } from "@/lib/dogs/display";
 import { pupArt } from "@/lib/pup/art";
 import {
@@ -47,29 +48,35 @@ const PLAY_HEADER_HEIGHT =
 /** Sky band between the title and the white sheet; the pup's head sits on its edge. */
 const PUP_SADDLE_HEIGHT = "8.5rem";
 
-/** Pup head size on the Play tab (2× the old 128px; native size of the art). */
-const PUP_SIZE = 256;
+/** The head art's native size, and how much bigger the Play tab draws it. */
+const PUP_ART_SIZE = 256;
+const PUP_SCALE = 1.5;
+/** Pup head box on the Play tab (3× the old 128px). */
+const PUP_SIZE = PUP_ART_SIZE * PUP_SCALE;
 
 /**
- * How far the head box reaches above the sheet edge: the face's middle sits
- * on the edge, level with the streak/bones box.
+ * How far the head box reaches above the sheet edge: the face's middle
+ * (art y≈124) sits on the edge, level with the streak/bones box.
  */
-const PUP_ABOVE_EDGE = 122;
+const PUP_ABOVE_EDGE = 124 * PUP_SCALE;
 
 /**
- * Head box left edge: puts the pup's nose (art x≈128) under the "D" of the
- * wordmark (header padding 20px + the D's middle at 92px of the 35px-tall logo).
+ * Where the pup's nose lands across the sheet: under the "D" of the wordmark
+ * (header padding 20px + the D's middle at 92px of the 35px-tall logo).
  */
-const PUP_LEFT = 20 + 92 - 128 + 2;
+const PUP_NOSE_X = 20 + 92 + 2;
+/** Head box left edge that puts the nose (art x 128) at PUP_NOSE_X. */
+const PUP_LEFT = PUP_NOSE_X - 128 * PUP_SCALE;
 
 /**
- * Lowest the speech bubble may sit (its bottom, in the head art's px) and
- * still clear the wordmark when it wraps to two lines.
+ * Speech bubble: just under the streak/bones box, off the pup's lower right,
+ * as close to the cheek as the right-hand column allows.
  */
-const BUBBLE_MIN_SEAT = 10;
-/** Shortest tail, and how far the bubble may tuck over tall ears or hats. */
-const BUBBLE_MIN_TAIL = 12;
-const BUBBLE_EAR_OVERLAP = 8;
+const BUBBLE_TOP = 30;
+const BUBBLE_MIN_LEFT = 200;
+const BUBBLE_MAX_LEFT = 236;
+const BUBBLE_GAP = 12;
+const BUBBLE_MIN_TAIL = 8;
 
 /** Min height for white sheet so it reaches the nav when content is short. */
 const PLAY_SHEET_MIN_HEIGHT = `calc(var(--app-height, 100dvh) - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 1.75rem - 2.75rem - 0.75rem - ${PUP_SADDLE_HEIGHT} - 3.5rem)`;
@@ -163,13 +170,14 @@ export function MainTab({
     email: userData.user?.email,
     userData: readyData ?? data,
   });
-  // Seat the bubble just over the pup's head so its tail reaches the face;
-  // tall ears and hats may tuck a little under it.
-  const art = pupArt(shownDogId);
-  const bubbleSeat = Math.max(
-    BUBBLE_MIN_SEAT,
-    Math.min(art.head - BUBBLE_MIN_TAIL, art.crown + BUBBLE_EAR_OVERLAP),
+  // Seat the bubble off the pup's lower right with its tail reaching the
+  // cheek; very wide faces (corgi ears, the hero's cape) tuck under it.
+  const cheekX = PUP_NOSE_X + (pupArt(shownDogId).cheek - 128) * PUP_SCALE;
+  const bubbleLeft = Math.round(
+    Math.min(BUBBLE_MAX_LEFT, Math.max(BUBBLE_MIN_LEFT, cheekX + BUBBLE_GAP)),
   );
+  // A few px past the measured edge so the tip overlaps the art's soft outline.
+  const bubbleTail = Math.max(BUBBLE_MIN_TAIL, bubbleLeft - cheekX + 6);
 
   useEffect(() => {
     if (!statsReady || readySent.current || !onReady) return;
@@ -341,24 +349,40 @@ export function MainTab({
                 <button
                   type="button"
                   className="pointer-events-none relative block active:scale-[0.98]"
+                  style={{ width: PUP_SIZE, height: PUP_SIZE }}
                   onClick={() => setGreetingReopenToken((n) => n + 1)}
                   aria-label="Show pup message"
                 >
+                  {/* Head layer at the art's own size, scaled up as a whole so
+                      the tear and hearts stay pinned to the art's pixels. */}
                   <span
-                    className={`relative block ${pup.phase === "dying" ? "pup-droop" : ""}`}
-                    style={{ transformOrigin: "50% 75%" }}
+                    className="absolute left-0 top-0 block"
+                    style={{
+                      width: PUP_ART_SIZE,
+                      height: PUP_ART_SIZE,
+                      transform: `scale(${PUP_SCALE})`,
+                      transformOrigin: "0 0",
+                    }}
                   >
-                    <span className={`block ${pupTint}`}>
-                      <DogAvatar
-                        dogId={userData.data.profile.dogId}
-                        username={userData.data.profile.username}
-                        email={userData.user?.email}
-                        userData={userData.data}
-                        size={PUP_SIZE}
-                        bare
-                      />
+                    <span
+                      className={`relative block h-full w-full ${pup.phase === "dying" ? "pup-droop" : ""}`}
+                      style={{ transformOrigin: "50% 75%" }}
+                    >
+                      {statsReady && !pup.needsBones && (
+                        <PupHearts dogId={shownDogId} full={pup.full} />
+                      )}
+                      <span className={`relative block ${pupTint}`}>
+                        <DogAvatar
+                          dogId={userData.data.profile.dogId}
+                          username={userData.data.profile.username}
+                          email={userData.user?.email}
+                          userData={userData.data}
+                          size={PUP_ART_SIZE}
+                          bare
+                        />
+                      </span>
+                      {statsReady && pup.needsBones && <PupTear dogId={shownDogId} />}
                     </span>
-                    {statsReady && pup.needsBones && <PupTear dogId={shownDogId} />}
                   </span>
                   {/* Tap target is the head only, not the art's empty corners */}
                   <span
@@ -367,22 +391,27 @@ export function MainTab({
                   />
                 </button>
               )}
-              {!userData.loading && userData.data && (
-                <DogGreetingBubble
-                  userId={userData.user?.id ?? null}
-                  reopenToken={greetingReopenToken}
-                  hungerLine={hungerLine}
-                  reaction={pupReaction}
-                  bottom={PUP_SIZE - bubbleSeat}
-                  tailLength={art.head - bubbleSeat}
-                />
-              )}
             </div>
+            {!userData.loading && userData.data && (
+              <DogGreetingBubble
+                userId={userData.user?.id ?? null}
+                reopenToken={greetingReopenToken}
+                hungerLine={hungerLine}
+                reaction={pupReaction}
+                style={{
+                  left: bubbleLeft,
+                  top: `calc(100% + ${BUBBLE_TOP}px)`,
+                  width: `min(9.5rem, calc(100% - ${bubbleLeft + 6}px))`,
+                }}
+                tailLength={bubbleTail}
+              />
+            )}
           </div>
 
           <div className="relative">
             {/* Hunger meter stacked on the streak/bones counter, centered on the sheet edge */}
-            <div className="pointer-events-none absolute right-1.5 top-0 z-50 sm:right-3">
+            {/* Above the pup so big ears tuck behind the gauges */}
+            <div className="pointer-events-none absolute right-1.5 top-0 z-[65] sm:right-3">
               <div className="relative w-[10rem] -translate-y-1/2">
                 {statsReady ? (
                   <>
@@ -416,12 +445,12 @@ export function MainTab({
               className="relative border-t-[3px] border-[var(--foreground)] bg-white px-5 pb-4"
               style={{ minHeight: PLAY_SHEET_MIN_HEIGHT }}
             >
-              {/* Room for the big pup head; FEED sits just under the counter,
-                  level with the first section heading. */}
-              <div className="relative h-28">
+              {/* Room for the big pup head; FEED sits on the right under the
+                  speech bubble, above the first section heading. */}
+              <div className="relative h-[10.5rem]">
                 {statsReady && (
                   <FeedButton
-                    className="absolute right-[30px] top-9 z-40"
+                    className="absolute right-[30px] top-[77px] z-[65]"
                     bones={bones}
                     full={pup.full}
                     onFeed={userData.feedPup}

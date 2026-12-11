@@ -607,3 +607,33 @@ button {
 @media (prefers-reduced-motion: reduce) {
   .animate-meter-halo { animation: none; opacity: 0.8; }
 }
+
+/* Pup hearts: float up from behind the head, swaying a little, then fade. */
+@keyframes pup-heart {
+  0% { transform: translate(0, 0) scale(0.5); opacity: 0; }
+  12% { transform: translate(0, -8px) scale(1); opacity: 1; }
+  38% { transform: translate(4px, -26px) scale(1); }
+  62% { transform: translate(-4px, -44px) scale(1); opacity: 1; }
+  100% { transform: translate(0, -62px) scale(0.9); opacity: 0; }
+}
+.animate-pup-heart {
+  animation: pup-heart 3.3s steps(22, end) infinite;
+}
+/* One heart at a time, with a breather between. */
+@keyframes pup-heart-slow {
+  0% { transform: translate(0, 0) scale(0.5); opacity: 0; }
+  10% { transform: translate(0, -8px) scale(1); opacity: 1; }
+  30% { transform: translate(4px, -26px) scale(1); }
+  48% { transform: translate(-4px, -44px) scale(1); opacity: 1; }
+  75%, 100% { transform: translate(0, -62px) scale(0.9); opacity: 0; }
+}
+.animate-pup-heart-slow {
+  animation: pup-heart-slow 4s steps(30, end) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-pup-heart,
+  .animate-pup-heart-slow {
+    animation: none;
+    transform: translateY(-30px);
+  }
+}

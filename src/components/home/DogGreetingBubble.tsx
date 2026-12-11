@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { BoneIcon } from "@/components/BoneIcon";
 import {
   clearGreetingDismiss,
@@ -25,9 +25,9 @@ type Props = {
   hungerLine?: string | null;
   /** One-off line (e.g. after a feed); a new token shows it. */
   reaction?: { text: string; token: number } | null;
-  /** Bubble's bottom edge, measured up from the bottom of the pup's box. */
-  bottom: number;
-  /** How far the tail reaches down to the pup's head, in px. */
+  /** Where the bubble sits (left/top/width), off the pup's lower right. */
+  style: CSSProperties;
+  /** How far the tail reaches left to the pup's cheek, in px. */
   tailLength: number;
 };
 
@@ -35,34 +35,40 @@ const APPEAR_DELAY_MS = 750;
 /** Per-character delay — 50% slower than the original 38ms. */
 const CHAR_MS = 76;
 
-/** Tail sits this far in from the bubble's left edge (over the pup's face). */
-const TAIL_LEFT = 62;
+/** Tail sits this far down from the bubble's top edge (level with the first line). */
+const TAIL_TOP = 6;
 
 /**
- * Stepped 8-bit speech tail in 2px "pixels" that tapers from 5 wide to a
- * point, leaning left as it drops `length` px to the pup's head. Row 0 sits
- * over the bubble's bottom border so the bubble opens into the tail.
+ * Stepped 8-bit speech tail in 2px "pixels" off the bubble's left side: 5
+ * tall where it meets the bubble, tapering to a point and rising a little
+ * as it reaches `length` px left to the pup's cheek. Column 0 sits over the
+ * bubble's left border so the bubble opens into the tail.
  */
 function tailShadow(length: number): string {
-  const rows = Math.max(4, Math.round(length / 2));
-  const lean = Math.min(4, Math.max(1, Math.round(rows / 4)));
+  const cols = Math.max(4, Math.round(length / 2));
+  const rise = Math.min(3, Math.max(1, Math.round(cols / 4)));
   const px: Array<[number, number, "b" | "f"]> = [];
-  for (let x = 1; x <= 4; x++) px.push([x, 0, "f"]);
-  for (let r = 1; r <= rows; r++) {
-    const t = rows === 1 ? 1 : (r - 1) / (rows - 1);
-    const left = Math.round(-lean * t);
-    const right = Math.round(4 + (-lean - 4) * t);
-    for (let x = left; x <= right; x++) {
-      px.push([x, r, x === left || x === right ? "b" : "f"]);
+  for (let y = 1; y <= 4; y++) px.push([0, y, "f"]);
+  for (let c = 1; c <= cols; c++) {
+    const t = cols === 1 ? 1 : (c - 1) / (cols - 1);
+    const top = Math.round(-rise * t);
+    const bottom = Math.round(4 + (-rise - 4) * t);
+    for (let y = top; y <= bottom; y++) {
+      px.push([c, y, y === top || y === bottom ? "b" : "f"]);
     }
   }
   return px
     .map(
-      ([x, y, c]) =>
-        `${x * 2}px ${y * 2}px 0 0 ${c === "b" ? "var(--foreground)" : "#fff6d6"}`,
+      ([c, y, k]) =>
+        `${-2 - c * 2}px ${y * 2}px 0 0 ${k === "b" ? "var(--foreground)" : "#fff6d6"}`,
     )
     .join(", ");
 }
+
+/** 5×5 pixel "x" in the corner so it's clear the bubble can be closed. */
+const CLOSE_X = [
+  [0, 0], [4, 0], [1, 1], [3, 1], [2, 2], [1, 3], [3, 3], [0, 4], [4, 4],
+] as const;
 
 function TypeCursor() {
   return (
@@ -78,7 +84,7 @@ export function DogGreetingBubble({
   reopenToken = 0,
   hungerLine = null,
   reaction = null,
-  bottom,
+  style,
   tailLength,
 }: Props) {
   const [greeting, setGreeting] = useState<string | null>(null);
@@ -193,10 +199,10 @@ export function DogGreetingBubble({
 
   return (
     <div
-      /* Perched just above the pup's head (under the wordmark, left of the
-         hunger meter), with its tail reaching down to the pup. */
-      className="absolute left-[4.375rem] z-[70] w-[min(9.5rem,calc(100vw-14.5rem))]"
-      style={{ bottom }}
+      /* Off the pup's lower right, under the streak/bones box, with its tail
+         reaching left to the pup's cheek. */
+      className="absolute z-[70]"
+      style={style}
       role="status"
     >
       <button
@@ -214,11 +220,23 @@ export function DogGreetingBubble({
       >
         <span
           aria-hidden
-          className="pointer-events-none absolute top-full h-[2px] w-[2px]"
-          style={{ left: TAIL_LEFT, boxShadow: tailShadow(tailLength) }}
+          className="pointer-events-none absolute left-0 h-[2px] w-[2px]"
+          style={{ top: TAIL_TOP, boxShadow: tailShadow(tailLength) }}
         />
+        <svg
+          aria-hidden
+          className="pointer-events-none absolute right-[3px] top-[3px] opacity-70"
+          width={10}
+          height={10}
+          viewBox="0 0 10 10"
+          shapeRendering="crispEdges"
+        >
+          {CLOSE_X.map(([x, y]) => (
+            <rect key={`${x}-${y}`} x={x * 2} y={y * 2} width={2} height={2} fill="var(--foreground)" />
+          ))}
+        </svg>
 
-        <p className="font-typewriter line-clamp-2 break-words text-[11px] font-normal leading-snug text-[var(--foreground)]">
+        <p className="font-typewriter line-clamp-2 break-words pr-3 text-[11px] font-normal leading-snug text-[var(--foreground)]">
           <span>{typed}</span>
           {showBone && (
             <span className="ml-0.5 inline-flex -translate-y-0.5 align-middle">
