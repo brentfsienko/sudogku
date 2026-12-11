@@ -199,8 +199,8 @@ export function DogGreetingBubble({
 
   return (
     <div
-      /* Off the pup's lower right, under the streak/bones box, with its tail
-         reaching left to the pup's cheek. */
+      /* Just left of the FEED key, with its tail reaching left to the
+         pup's jaw. */
       className="absolute z-[70]"
       style={style}
       role="status"
@@ -236,7 +236,7 @@ export function DogGreetingBubble({
           ))}
         </svg>
 
-        <p className="font-typewriter line-clamp-2 break-words pr-3 text-[11px] font-normal leading-snug text-[var(--foreground)]">
+        <p className="font-typewriter line-clamp-4 break-words pr-3 text-[11px] font-normal leading-snug text-[var(--foreground)]">
           <span>{typed}</span>
           {showBone && (
             <span className="ml-0.5 inline-flex -translate-y-0.5 align-middle">

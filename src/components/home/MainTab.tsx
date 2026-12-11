@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { BoneIcon } from "@/components/BoneIcon";
 import { usePullToRefresh } from "@/lib/hooks/usePullToRefresh";
@@ -17,7 +17,11 @@ import { DailyDogCard } from "@/components/home/DailyDogCard";
 import { homeSectionTitleClass } from "@/components/home/FriendListPanel";
 import { StartGameSheet } from "@/components/home/StartGameSheet";
 import { DogGreetingBubble } from "@/components/home/DogGreetingBubble";
-import { StreakBonePill } from "@/components/home/StreakBonePill";
+import {
+  BONE_GROW_MS,
+  BONE_TICK_MS,
+  StreakBonePill,
+} from "@/components/home/StreakBonePill";
 import { DailySection } from "@/components/home/DailySection";
 import { HungerMeter } from "@/components/home/HungerMeter";
 import { FeedButton } from "@/components/home/FeedButton";
@@ -26,6 +30,7 @@ import { PupHearts } from "@/components/home/PupHearts";
 import { displayDogId } from "@/lib/dogs/display";
 import { pupArt } from "@/lib/pup/art";
 import {
+  PUP_FEED_COST,
   feedPupState,
   pupFedLine,
   pupHungerLine,
@@ -50,32 +55,42 @@ const PUP_SADDLE_HEIGHT = "8.5rem";
 
 /** The head art's native size, and how much bigger the Play tab draws it. */
 const PUP_ART_SIZE = 256;
-const PUP_SCALE = 1.5;
-/** Pup head box on the Play tab (3× the old 128px). */
+const PUP_SCALE = 1.275;
+/** Pup head box on the Play tab. */
 const PUP_SIZE = PUP_ART_SIZE * PUP_SCALE;
 
+/** Art row of the face's middle, which sits on the sheet edge. */
+const PUP_EDGE_ROW = 124;
 /**
  * How far the head box reaches above the sheet edge: the face's middle
- * (art y≈124) sits on the edge, level with the streak/bones box.
+ * sits on the edge, level with the streak/bones box.
  */
-const PUP_ABOVE_EDGE = 124 * PUP_SCALE;
+const PUP_ABOVE_EDGE = PUP_EDGE_ROW * PUP_SCALE;
 
 /**
  * Where the pup's nose lands across the sheet: under the "D" of the wordmark
- * (header padding 20px + the D's middle at 92px of the 35px-tall logo).
+ * (header padding 20px + the D's middle at 101px of the 38.5px-tall logo).
  */
-const PUP_NOSE_X = 20 + 92 + 2;
+const PUP_NOSE_X = 20 + 101 + 2;
 /** Head box left edge that puts the nose (art x 128) at PUP_NOSE_X. */
 const PUP_LEFT = PUP_NOSE_X - 128 * PUP_SCALE;
 
 /**
- * Speech bubble: just under the streak/bones box, off the pup's lower right,
- * as close to the cheek as the right-hand column allows.
+ * FEED sits under the streak/bones box, flush with its right edge. Its key is
+ * 84px wide with the socket; the sheet needs 122px under its edge to clear it.
  */
-const BUBBLE_TOP = 30;
-const BUBBLE_MIN_LEFT = 200;
-const BUBBLE_MAX_LEFT = 236;
-const BUBBLE_GAP = 12;
+const FEED_RESERVE = 6 + 84 + 6;
+const FEED_CLEARANCE = 122;
+
+/**
+ * Speech bubble: just left of the FEED key, its tail reaching left to the
+ * pup's jaw (art row ≈168, which is 47px + the tail's 9px under the edge).
+ * Wide jaws tuck under the bubble rather than squeezing its text.
+ */
+const BUBBLE_TOP = 47;
+const BUBBLE_MIN_LEFT = 163;
+const BUBBLE_MAX_LEFT = 180;
+const BUBBLE_GAP = 10;
 const BUBBLE_MIN_TAIL = 8;
 
 /** Min height for white sheet so it reaches the nav when content is short. */
@@ -152,6 +167,13 @@ export function MainTab({
   const [pupReaction, setPupReaction] = useState<{ text: string; token: number } | null>(
     null,
   );
+  const [boneFlight, setBoneFlight] = useState<{
+    token: number;
+    from: { x: number; y: number };
+    to: { x: number; y: number };
+  } | null>(null);
+  const pillBoneRef = useRef<HTMLSpanElement>(null);
+  const headRef = useRef<HTMLDivElement>(null);
   const readySent = useRef(false);
 
   const streak = liveStreak(readyData?.solo ?? data.solo);
@@ -170,14 +192,20 @@ export function MainTab({
     email: userData.user?.email,
     userData: readyData ?? data,
   });
-  // Seat the bubble off the pup's lower right with its tail reaching the
-  // cheek; very wide faces (corgi ears, the hero's cape) tuck under it.
-  const cheekX = PUP_NOSE_X + (pupArt(shownDogId).cheek - 128) * PUP_SCALE;
+  const art = pupArt(shownDogId);
+  // Seat the bubble left of FEED with its tail reaching the jaw; very wide
+  // faces (corgi ears, the hero's cape) tuck under it.
+  const cheekX = PUP_NOSE_X + (art.cheek - 128) * PUP_SCALE;
   const bubbleLeft = Math.round(
     Math.min(BUBBLE_MAX_LEFT, Math.max(BUBBLE_MIN_LEFT, cheekX + BUBBLE_GAP)),
   );
   // A few px past the measured edge so the tip overlaps the art's soft outline.
   const bubbleTail = Math.max(BUBBLE_MIN_TAIL, bubbleLeft - cheekX + 6);
+  // Room under the sheet edge for FEED, or for long ears and capes.
+  const pupClearance = Math.max(
+    FEED_CLEARANCE,
+    Math.round((art.chin - PUP_EDGE_ROW) * PUP_SCALE) + 10,
+  );
 
   useEffect(() => {
     if (!statsReady || readySent.current || !onReady) return;
@@ -262,6 +290,25 @@ export function MainTab({
     router.push(`/game/${code}?host=1&m=${mode}&d=${difficulty}`);
   }
 
+  /** Five bones hop out of the bone counter and arc into the pup's mouth. */
+  function handleSpend() {
+    const root = containerRef.current;
+    const bone = pillBoneRef.current;
+    const head = headRef.current;
+    if (!root || !bone || !head) return;
+    const r = root.getBoundingClientRect();
+    const b = bone.getBoundingClientRect();
+    const h = head.getBoundingClientRect();
+    setBoneFlight((f) => ({
+      token: (f?.token ?? 0) + 1,
+      from: { x: b.left + b.width / 2 - r.left, y: b.top + b.height / 2 - r.top },
+      to: {
+        x: h.left + 128 * PUP_SCALE - r.left,
+        y: h.top + (art.eye[1] + 34) * PUP_SCALE - r.top,
+      },
+    }));
+  }
+
   function handleFed() {
     // Pre-feed state from this render, plus the notch the feed just added.
     const after = pupStatus(feedPupState(readyData?.pup));
@@ -298,6 +345,43 @@ export function MainTab({
         </div>
       </div>
 
+      {boneFlight && (
+        <div
+          key={boneFlight.token}
+          className="bone-flight pointer-events-none absolute inset-0 z-[80]"
+          aria-hidden
+        >
+          {Array.from({ length: PUP_FEED_COST }, (_, i) => {
+            // Each bone leaves as the counter ticks down by one.
+            const delay = `${(BONE_GROW_MS + i * BONE_TICK_MS) / 1000}s`;
+            return (
+              <span
+                key={i}
+                className="bone-fly-x absolute"
+                style={
+                  {
+                    left: boneFlight.from.x - 9,
+                    top: boneFlight.from.y - 9,
+                    "--dx": `${boneFlight.to.x - boneFlight.from.x}px`,
+                    "--dy": `${boneFlight.to.y - boneFlight.from.y}px`,
+                    animationDelay: delay,
+                  } as CSSProperties
+                }
+                onAnimationEnd={
+                  i === PUP_FEED_COST - 1 ? () => setBoneFlight(null) : undefined
+                }
+              >
+                <span className="bone-fly-y block" style={{ animationDelay: delay }}>
+                  <span className="bone-fly-spin block">
+                    <BoneIcon size={18} />
+                  </span>
+                </span>
+              </span>
+            );
+          })}
+        </div>
+      )}
+
       {/* Pinned title — lower z so the sheet can slide over it when scrolling */}
       <header
         className="pointer-events-none absolute inset-x-0 top-0 z-10 bg-[var(--accent)] px-5"
@@ -330,6 +414,7 @@ export function MainTab({
           {/* Dog saddle — sky band above the sheet; the pup's head sits on its edge */}
           <div className="relative shrink-0" style={{ height: PUP_SADDLE_HEIGHT }}>
             <div
+              ref={headRef}
               className="pointer-events-none absolute z-[60]"
               style={{
                 left: PUP_LEFT,
@@ -368,9 +453,7 @@ export function MainTab({
                       className={`relative block h-full w-full ${pup.phase === "dying" ? "pup-droop" : ""}`}
                       style={{ transformOrigin: "50% 75%" }}
                     >
-                      {statsReady && !pup.needsBones && (
-                        <PupHearts dogId={shownDogId} full={pup.full} />
-                      )}
+                      {statsReady && <PupHearts dogId={shownDogId} level={pup.level} />}
                       <span className={`relative block ${pupTint}`}>
                         <DogAvatar
                           dogId={userData.data.profile.dogId}
@@ -401,7 +484,7 @@ export function MainTab({
                 style={{
                   left: bubbleLeft,
                   top: `calc(100% + ${BUBBLE_TOP}px)`,
-                  width: `min(9.5rem, calc(100% - ${bubbleLeft + 6}px))`,
+                  width: `min(7.25rem, calc(100% - ${bubbleLeft + FEED_RESERVE}px))`,
                 }}
                 tailLength={bubbleTail}
               />
@@ -409,7 +492,8 @@ export function MainTab({
           </div>
 
           <div className="relative">
-            {/* Hunger meter stacked on the streak/bones counter, centered on the sheet edge */}
+            {/* Hunger meter stacked on the streak/bones counter, centered on the
+                sheet edge, with the FEED key under the counter */}
             {/* Above the pup so big ears tuck behind the gauges */}
             <div className="pointer-events-none absolute right-1.5 top-0 z-[65] sm:right-3">
               <div className="relative w-[10rem] -translate-y-1/2">
@@ -423,7 +507,16 @@ export function MainTab({
                     <StreakBonePill
                       streak={streak}
                       bones={bones}
+                      boneRef={pillBoneRef}
                       className="pointer-events-auto w-full justify-between"
+                    />
+                    <FeedButton
+                      className="pointer-events-auto absolute right-0 top-full mt-2"
+                      bones={bones}
+                      full={pup.full}
+                      onFeed={userData.feedPup}
+                      onSpend={handleSpend}
+                      onFed={handleFed}
                     />
                   </>
                 ) : (
@@ -445,19 +538,8 @@ export function MainTab({
               className="relative border-t-[3px] border-[var(--foreground)] bg-white px-5 pb-4"
               style={{ minHeight: PLAY_SHEET_MIN_HEIGHT }}
             >
-              {/* Room for the big pup head; FEED sits on the right under the
-                  speech bubble, above the first section heading. */}
-              <div className="relative h-[10.5rem]">
-                {statsReady && (
-                  <FeedButton
-                    className="absolute right-[30px] top-[77px] z-[65]"
-                    bones={bones}
-                    full={pup.full}
-                    onFeed={userData.feedPup}
-                    onFed={handleFed}
-                  />
-                )}
-              </div>
+              {/* Room under the edge for the pup's chin, the bubble and FEED */}
+              <div style={{ height: pupClearance }} aria-hidden />
 
               <ActiveMultiGame />
               {statsReady && readyData ? (

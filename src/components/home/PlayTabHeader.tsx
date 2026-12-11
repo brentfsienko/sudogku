@@ -6,7 +6,7 @@ export function PlayTabHeader() {
       <img
         src="/brand/Sudogku_Text_White.svg"
         alt="Sudogku"
-        className="h-[35px] w-auto"
+        className="h-[38.5px] w-auto"
         style={{ imageRendering: "pixelated" }}
         aria-label="Sudogku"
       />

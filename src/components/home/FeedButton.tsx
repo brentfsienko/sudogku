@@ -10,17 +10,21 @@ type Props = {
   bones: number;
   full: boolean;
   onFeed: () => Promise<FeedPupResult>;
+  /** Called the moment a feed goes ahead (bones start flying). */
+  onSpend?: () => void;
   /** Called after a successful feed (pup reaction, etc.). */
   onFed?: () => void;
   /** Must position the wrapper (relative / absolute); defaults to relative. */
   className?: string;
 };
 
-/** Big round yellow FEED key: spends bones to move the hunger needle. */
-export function FeedButton({ bones, full, onFeed, onFed, className }: Props) {
+/**
+ * Big round yellow FEED key in a dark arcade socket: spends bones to move the
+ * hunger needle.
+ */
+export function FeedButton({ bones, full, onFeed, onSpend, onFed, className }: Props) {
   const [pressed, setPressed] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [pops, setPops] = useState(0);
 
   const short = bones < PUP_FEED_COST;
   const dim = full || short;
@@ -40,7 +44,7 @@ export function FeedButton({ bones, full, onFeed, onFed, className }: Props) {
       return;
     }
     setBusy(true);
-    setPops((n) => n + 1);
+    onSpend?.();
     try {
       const result = await onFeed();
       if (result.ok) {
@@ -80,34 +84,24 @@ export function FeedButton({ bones, full, onFeed, onFed, className }: Props) {
         onPointerCancel={release}
         onClick={() => void handleClick()}
       >
+        <span className="feed-key__socket" aria-hidden />
         <span className="feed-key__base" aria-hidden />
         <span className="feed-key__face" aria-hidden>
-          <span className="font-pixel text-[13px] leading-none">
+          <span className="feed-key__label font-pixel text-[13.65px] leading-none">
             {full ? "FULL" : "FEED"}
           </span>
           {!full && (
             <span
-              className={`flex items-center gap-0.5 font-pixel text-[7px] leading-none ${
+              className={`flex items-center gap-0.5 font-pixel text-[7.7px] leading-none ${
                 short ? "text-[#c0392b]" : ""
               }`}
             >
               {PUP_FEED_COST}
-              <BoneIcon size={11} />
+              <BoneIcon size={12} />
             </span>
           )}
         </span>
       </button>
-
-      {/* A bone hops out of the key on every press */}
-      {pops > 0 && (
-        <span
-          key={pops}
-          className="animate-bone-pop pointer-events-none absolute left-1/2 top-1 -ml-[9px]"
-          aria-hidden
-        >
-          <BoneIcon size={18} />
-        </span>
-      )}
     </div>
   );
 }

@@ -503,28 +503,45 @@ button {
 }
 
 /* ── FEED button: a chunky round key that clicks down ── */
+/* An arcade push button: a yellow cap on a short barrel, sitting in a dark
+   socket. Pressing sinks the cap into the socket. */
 .feed-key {
+  --feed-size: 76px;
   --feed-depth: 8px;
+  --feed-rim: 4px;
   position: relative;
   display: block;
-  width: 72px;
-  height: calc(72px + var(--feed-depth));
+  width: calc(var(--feed-size) + 2 * var(--feed-rim));
+  height: calc(var(--feed-size) + var(--feed-depth) + var(--feed-rim));
   -webkit-user-select: none;
   user-select: none;
   touch-action: manipulation;
 }
+.feed-key__socket {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: calc(var(--feed-size) + 2 * var(--feed-rim));
+  height: calc(var(--feed-size) + 2 * var(--feed-rim));
+  border-radius: 9999px;
+  background: var(--foreground);
+  box-shadow:
+    0 3px 0 rgba(43, 33, 25, 0.45),
+    inset 0 2px 0 rgba(255, 255, 255, 0.18);
+}
 .feed-key__base,
 .feed-key__face {
   position: absolute;
-  left: 0;
-  width: 72px;
-  height: 72px;
+  left: var(--feed-rim);
+  width: var(--feed-size);
+  height: var(--feed-size);
   border-radius: 9999px;
-  border: 3px solid var(--foreground);
+  border: 3px solid #2b2119;
 }
 .feed-key__base {
-  bottom: 0;
-  background: #c98a12;
+  bottom: var(--feed-rim);
+  /* The barrel: lit on top, darker underneath */
+  background: linear-gradient(to bottom, #d99a1c 0 60%, #a96d0c 60% 100%);
 }
 .feed-key__face {
   top: 0;
@@ -533,25 +550,83 @@ button {
   align-items: center;
   justify-content: center;
   gap: 4px;
-  /* Two-tone 8-bit shading: highlight up top, shade along the bottom */
+  /* 8-bit glint up top-left on a bright cap */
   background:
-    linear-gradient(#ffe680, #ffe680) 14px 9px / 10px 4px no-repeat,
-    linear-gradient(#ffe680, #ffe680) 10px 13px / 4px 6px no-repeat,
-    linear-gradient(to bottom, #ffd23f 0 70%, #f4b92a 70% 100%);
-  color: var(--foreground);
+    linear-gradient(#fff7c8, #fff7c8) 15px 10px / 11px 4px no-repeat,
+    linear-gradient(#fff7c8, #fff7c8) 11px 14px / 4px 7px no-repeat,
+    #ffd23f;
+  /* Domed cap: a lit rim along the top, a shaded rim along the bottom */
+  box-shadow:
+    inset 0 4px 0 #ffe680,
+    inset 0 -6px 0 #eca623;
+  color: #2b2119;
   transition: transform 70ms steps(2, end);
+}
+.feed-key__label {
+  text-shadow: 0 1px 0 #fff3b0;
 }
 .feed-key:active:not(:disabled) .feed-key__face,
 .feed-key[data-pressed="true"]:not(:disabled) .feed-key__face {
   transform: translateY(var(--feed-depth));
+  box-shadow:
+    inset 0 2px 0 #ffe680,
+    inset 0 -3px 0 #eca623;
 }
 .feed-key:disabled .feed-key__face,
 .feed-key[data-dim="true"] .feed-key__face {
-  background: linear-gradient(to bottom, #efe3bf 0 70%, #e2d3a8 70% 100%);
+  background: #efe3bf;
+  box-shadow:
+    inset 0 4px 0 #f7eed3,
+    inset 0 -6px 0 #e2d3a8;
   color: rgba(73, 59, 47, 0.55);
+}
+.feed-key[data-dim="true"] .feed-key__label {
+  text-shadow: none;
 }
 .feed-key[data-dim="true"] .feed-key__base {
   background: #b8a77e;
+}
+
+/* Bones arc from the bone counter into the pup's mouth when FEED is pressed:
+   x glides evenly while y hops up and drops, so the path is a real arc. */
+@keyframes bone-fly-x {
+  from { transform: translateX(0); }
+  to { transform: translateX(var(--dx)); }
+}
+@keyframes bone-fly-y {
+  0% {
+    transform: translateY(0) scale(0.5);
+    opacity: 0;
+    animation-timing-function: cubic-bezier(0.25, 0.8, 0.5, 1);
+  }
+  10% {
+    transform: translateY(-14px) scale(1);
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0.25, 0.8, 0.5, 1);
+  }
+  38% {
+    transform: translateY(-44px) scale(1);
+    animation-timing-function: cubic-bezier(0.55, 0, 0.85, 0.4);
+  }
+  88% { transform: translateY(var(--dy)) scale(0.8); opacity: 1; }
+  100% { transform: translateY(var(--dy)) scale(0.2); opacity: 0; }
+}
+@keyframes bone-fly-spin {
+  to { transform: rotate(360deg); }
+}
+.bone-fly-x {
+  animation: bone-fly-x 0.7s linear both;
+}
+.bone-fly-y {
+  animation: bone-fly-y 0.7s both;
+}
+.bone-fly-spin {
+  animation: bone-fly-spin 0.36s steps(4, end) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bone-flight {
+    display: none;
+  }
 }
 
 /* ── Hunger meter needle ── */
@@ -617,7 +692,24 @@ button {
   100% { transform: translate(0, -62px) scale(0.9); opacity: 0; }
 }
 .animate-pup-heart {
-  animation: pup-heart 3.3s steps(22, end) infinite;
+  animation: pup-heart 3.3s steps(22, end) infinite both;
+}
+/* The same rise, once and a little quicker, right after the needle moves. */
+.animate-pup-heart-once {
+  animation: pup-heart 2s steps(16, end) both;
+}
+/* Full: hearts fan up and out from behind the head. */
+@keyframes pup-heart-burst {
+  0% { transform: translate(0, 0) scale(0.4); opacity: 0; }
+  14% {
+    transform: translate(calc(var(--bx) * 0.45), calc(var(--by) * 0.45)) scale(1.15);
+    opacity: 1;
+  }
+  70% { opacity: 1; }
+  100% { transform: translate(var(--bx), var(--by)) scale(0.8); opacity: 0; }
+}
+.animate-pup-heart-burst {
+  animation: pup-heart-burst 1.5s steps(15, end) both;
 }
 /* One heart at a time, with a breather between. */
 @keyframes pup-heart-slow {
@@ -628,12 +720,16 @@ button {
   75%, 100% { transform: translate(0, -62px) scale(0.9); opacity: 0; }
 }
 .animate-pup-heart-slow {
-  animation: pup-heart-slow 4s steps(30, end) infinite;
+  animation: pup-heart-slow 4s steps(30, end) infinite both;
 }
 @media (prefers-reduced-motion: reduce) {
   .animate-pup-heart,
   .animate-pup-heart-slow {
     animation: none;
     transform: translateY(-30px);
+  }
+  .animate-pup-heart-once,
+  .animate-pup-heart-burst {
+    display: none;
   }
 }
