@@ -17,7 +17,7 @@ import { TabScreenHeader } from "@/components/home/TabScreenHeader";
 import { DailyLeaderboard } from "@/components/home/DailyLeaderboard";
 import { getPSTDate } from "@/lib/daily/puzzle";
 import { useDailyCompletion } from "@/lib/daily/useDailyCompletion";
-import { SearchIcon, UserPlusIcon } from "@/components/icons";
+import { ChevronRightIcon, SearchIcon, UserPlusIcon } from "@/components/icons";
 import type { DogId } from "@/lib/theme/dogs";
 import { GAME_MODE_LABELS } from "@/lib/game/types";
 import { newRoomCode } from "@/lib/game/room";
@@ -195,9 +195,7 @@ export function FriendsTab({ userData, onSignIn, initialSubTab, onlineIds = new 
               <p className="font-display text-sm font-extrabold">Today's Daily Challenge</p>
               <p className="text-xs opacity-80">Play now to get on the leaderboard</p>
             </div>
-            <svg viewBox="0 0 20 20" fill="currentColor" className="h-5 w-5 shrink-0 opacity-80">
-              <path fillRule="evenodd" d="M7.21 14.77a.75.75 0 01.02-1.06L11.168 10 7.23 6.29a.75.75 0 111.04-1.08l4.5 4.25a.75.75 0 010 1.08l-4.5 4.25a.75.75 0 01-1.06-.02z" clipRule="evenodd" />
-            </svg>
+            <ChevronRightIcon className="h-5 w-5 shrink-0 opacity-80" />
           </button>
         )}
         <DailyLeaderboard

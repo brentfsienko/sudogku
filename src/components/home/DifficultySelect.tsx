@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronDownIcon } from "@/components/icons";
 import { DIFFICULTIES, DIFFICULTY_LABELS, type Difficulty } from "@/lib/game/types";
 
 type Props = {
@@ -25,19 +26,11 @@ export function DifficultySelect({ value, onChange }: Props) {
             </option>
           ))}
         </select>
-        <svg
+        <ChevronDownIcon
           className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-[var(--muted)]"
-          width="20"
-          height="20"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="m6 9 6 6 6-6" />
-        </svg>
+          width={20}
+          height={20}
+        />
       </div>
     </label>
   );

@@ -6,15 +6,7 @@ import { useDailyCompletion } from "@/lib/daily/useDailyCompletion";
 import { formatDurationExact } from "@/lib/stats/progress";
 import { DIFFICULTY_LABELS } from "@/lib/game/types";
 import { homeSectionTitleClass } from "@/components/home/FriendListPanel";
-
-function CalendarIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} className="h-6 w-6">
-      <rect x="3" y="4" width="18" height="18" />
-      <path d="M3 9h18M8 2v4M16 2v4" />
-    </svg>
-  );
-}
+import { CalendarIcon, CheckCircleIcon, XCircleIcon } from "@/components/icons";
 
 type Props = {
   onViewLeaderboard: () => void;
@@ -53,16 +45,10 @@ export function DailySection({ onViewLeaderboard }: Props) {
               {dateLabel}
             </p>
             {complete && solved && (
-              <svg viewBox="0 0 16 16" className="h-4 w-4 shrink-0 text-green-500" fill="none" stroke="currentColor" strokeWidth={2.5}>
-                <circle cx="8" cy="8" r="7" />
-                <path d="M5 8.5l2 2 4-4" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
+              <CheckCircleIcon className="h-4 w-4 shrink-0 text-green-500" />
             )}
             {complete && solved === false && (
-              <svg viewBox="0 0 16 16" className="h-4 w-4 shrink-0 text-red-500" fill="none" stroke="currentColor" strokeWidth={2.5}>
-                <circle cx="8" cy="8" r="7" />
-                <path d="M5.5 5.5l5 5M10.5 5.5l-5 5" strokeLinecap="round" />
-              </svg>
+              <XCircleIcon className="h-4 w-4 shrink-0 text-red-500" />
             )}
           </div>
           <p className="text-xs text-[var(--muted)]">

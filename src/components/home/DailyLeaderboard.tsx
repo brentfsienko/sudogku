@@ -10,6 +10,7 @@ import {
 import { getPSTDate } from "@/lib/daily/puzzle";
 import { loadDailyResultLocal } from "@/lib/daily/local";
 import { formatDurationExact } from "@/lib/stats/progress";
+import { ChevronLeftIcon, ChevronRightIcon, XIcon } from "@/components/icons";
 import { mistakePenaltySeconds } from "@/lib/game/engine";
 import { fetchMyPublicProfile } from "@/lib/friends/api";
 import { DogAvatar } from "@/components/DogAvatar";
@@ -80,9 +81,7 @@ function LeaderboardRow({
       {/* Rank / failure indicator */}
       <span className="w-6 shrink-0 text-center text-base leading-none">
         {isFailed ? (
-          <svg viewBox="0 0 16 16" className="mx-auto h-4 w-4 text-red-500" fill="none" stroke="currentColor" strokeWidth={2.5}>
-            <path d="M4 4l8 8M12 4l-8 8" strokeLinecap="round" />
-          </svg>
+          <XIcon className="mx-auto h-4 w-4 text-red-500" />
         ) : typeof medal === "string" && medal.length <= 2 ? (
           medal
         ) : (
@@ -116,9 +115,7 @@ function LeaderboardRow({
         </span>
       )}
       {onOpen && (
-        <svg viewBox="0 0 20 20" fill="currentColor" className="-mr-1 h-4 w-4 shrink-0 text-[var(--primary)]" aria-hidden>
-          <path fillRule="evenodd" d="M7.21 14.77a.75.75 0 01.02-1.06L11.168 10 7.23 6.29a.75.75 0 111.04-1.08l4.5 4.25a.75.75 0 010 1.08l-4.5 4.25a.75.75 0 01-1.06-.02z" clipRule="evenodd" />
-        </svg>
+        <ChevronRightIcon className="-mr-1 h-4 w-4 shrink-0 text-[var(--primary)]" aria-hidden />
       )}
     </li>
   );
@@ -221,9 +218,7 @@ export function DailyLeaderboard({ friends, myId, initialDate }: Props) {
           className="rounded-md p-1.5 text-[var(--primary)] active:bg-black/5"
           aria-label="Previous day"
         >
-          <svg viewBox="0 0 20 20" fill="currentColor" className="h-5 w-5">
-            <path fillRule="evenodd" d="M12.79 5.23a.75.75 0 01-.02 1.06L8.832 10l3.938 3.71a.75.75 0 11-1.04 1.08l-4.5-4.25a.75.75 0 010-1.08l4.5-4.25a.75.75 0 011.06.02z" clipRule="evenodd" />
-          </svg>
+          <ChevronLeftIcon className="h-5 w-5" />
         </button>
 
         <div className="text-center">
@@ -241,9 +236,7 @@ export function DailyLeaderboard({ friends, myId, initialDate }: Props) {
           className="rounded-md p-1.5 text-[var(--primary)] disabled:opacity-30 active:bg-black/5"
           aria-label="Next day"
         >
-          <svg viewBox="0 0 20 20" fill="currentColor" className="h-5 w-5">
-            <path fillRule="evenodd" d="M7.21 14.77a.75.75 0 01.02-1.06L11.168 10 7.23 6.29a.75.75 0 111.04-1.08l4.5 4.25a.75.75 0 010 1.08l-4.5 4.25a.75.75 0 01-1.06-.02z" clipRule="evenodd" />
-          </svg>
+          <ChevronRightIcon className="h-5 w-5" />
         </button>
       </div>
 
