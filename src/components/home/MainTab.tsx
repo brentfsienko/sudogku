@@ -77,20 +77,20 @@ const PUP_NOSE_X = 20 + 101 + 2;
 const PUP_LEFT = PUP_NOSE_X - 128 * PUP_SCALE;
 
 /**
- * FEED sits under the streak/bones box, flush with its right edge. Its key is
+ * FEED sits centered under the streak/bones box (10rem wide). Its key is
  * 84px wide with the socket; the sheet needs 106px under its edge (the heading tucks in beside the key).
  */
-const FEED_RESERVE = 6 + 84 + 6;
+const FEED_RESERVE = 6 + (160 - 84) / 2 + 84 + 6;
 const FEED_CLEARANCE = 106;
 
 /**
  * Speech bubble: just left of the FEED key, its tail reaching left to the
- * pup's jaw (art row ≈168, which is 47px + the tail's 9px under the edge).
+ * pup's jaw (art row ≈161, which is 38px + the tail's 9px under the edge).
  * Wide jaws tuck under the bubble rather than squeezing its text.
  */
-const BUBBLE_TOP = 47;
-const BUBBLE_MIN_LEFT = 163;
-const BUBBLE_MAX_LEFT = 180;
+const BUBBLE_TOP = 38;
+const BUBBLE_MIN_LEFT = 124;
+const BUBBLE_MAX_LEFT = 132;
 const BUBBLE_GAP = 10;
 const BUBBLE_MIN_TAIL = 8;
 
@@ -514,7 +514,7 @@ export function MainTab({
                       className="pointer-events-auto w-full justify-between"
                     />
                     <FeedButton
-                      className="pointer-events-auto absolute right-0 top-full mt-2"
+                      className="pointer-events-auto absolute left-1/2 top-full mt-2 -translate-x-1/2"
                       bones={bones}
                       full={pup.full}
                       onFeed={userData.feedPup}
