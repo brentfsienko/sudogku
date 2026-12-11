@@ -36,28 +36,32 @@ function heartTier(level: number): Tier {
 
 type Float = { dx: number; delay: number };
 
-/** Idle hearts, looping: where each starts across the head and its head start (s). */
+/**
+ * Idle hearts, looping: where each starts across the head and its head start
+ * (s). Each heart rises for ~3s, then rests until its next turn: one every
+ * 7s, then one every 2s, then one every 1.2s when full.
+ */
 const LOOP: Record<Exclude<Tier, 0>, { hearts: Float[]; cls: string; period: number }> = {
-  1: { hearts: [{ dx: 0, delay: 0 }], cls: "animate-pup-heart-slow", period: 4 },
+  1: { hearts: [{ dx: 0, delay: 0 }], cls: "animate-pup-heart-slow", period: 7 },
   2: {
     hearts: [
       { dx: -30, delay: 0 },
-      { dx: 4, delay: 1.1 },
-      { dx: 34, delay: 2.2 },
+      { dx: 4, delay: 2 },
+      { dx: 34, delay: 4 },
     ],
     cls: "animate-pup-heart",
-    period: 3.3,
+    period: 6,
   },
   3: {
     hearts: [
       { dx: -44, delay: 0 },
-      { dx: 22, delay: 0.66 },
-      { dx: -12, delay: 1.32 },
-      { dx: 46, delay: 1.98 },
-      { dx: 2, delay: 2.64 },
+      { dx: 22, delay: 1.2 },
+      { dx: -12, delay: 2.4 },
+      { dx: 46, delay: 3.6 },
+      { dx: 2, delay: 4.8 },
     ],
     cls: "animate-pup-heart",
-    period: 3.3,
+    period: 6,
   },
 };
 

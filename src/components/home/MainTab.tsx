@@ -29,6 +29,7 @@ import { PupTear } from "@/components/home/PupTear";
 import { PupHearts } from "@/components/home/PupHearts";
 import { displayDogId } from "@/lib/dogs/display";
 import { pupArt } from "@/lib/pup/art";
+import { usePupClock } from "@/lib/pup/usePupClock";
 import {
   PUP_FEED_COST,
   feedPupState,
@@ -181,9 +182,11 @@ export function MainTab({
   // Wait for stats (+ username reconcile) before painting name-bearing lists
   // or wallet/streak — avoids emptyUserData / local-first flashes.
   const statsReady = !userData.loading && !!readyData;
-  const pup = pupStatus(readyData?.pup);
+  // Ticks over at local midnight so the needle drops a notch live.
+  const pupClock = usePupClock();
+  const pup = pupStatus(readyData?.pup, pupClock);
   const hungerLine = statsReady
-    ? pupHungerLine(pup, userData.user?.id ?? "guest")
+    ? pupHungerLine(pup, userData.user?.id ?? "guest", pupClock)
     : null;
   const pupTint =
     pup.phase === "dying" ? "pup-dying" : pup.phase === "ill" ? "pup-ill" : "";

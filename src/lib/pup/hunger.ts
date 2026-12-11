@@ -3,8 +3,8 @@
  *
  * The meter is a half circle of 12 notches, 15° each. The needle sits in one
  * notch: 0 is the far left ("Needs bones", red) and 11 the far right ("Full",
- * green). Every whole day without a feed moves it one notch left; every feed
- * moves it one notch right. Notches 0–5 are the red half.
+ * green). Every midnight, in the player's own time zone, moves it one notch
+ * left; every feed moves it one notch right. Notches 0–5 are the red half.
  *
  * How the pup looks and what it says follow the needle, so a starving pup
  * perks up a notch at a time as it's fed.
@@ -37,6 +37,7 @@ export type PupPhase = "healthy" | "hungry" | "ill" | "dying";
 
 export type PupStatus = {
   level: number;
+  /** Local midnights since the last feed (one notch each). */
   missedDays: number;
   phase: PupPhase;
   /** Needle is in the red half. */
@@ -74,9 +75,9 @@ export function seedPup(now = Date.now()): PupState {
   return { level: PUP_FULL_LEVEL, fedDay: pupDayKey(now), updatedAt: now };
 }
 
-/** Whole days that ended without a feed (fed yesterday → 0 until today ends). */
+/** Local midnights since the last feed: fed yesterday → 1, fed today → 0. */
 export function pupMissedDays(state: PupState, today = pupDayKey()): number {
-  return Math.max(0, daysBetween(state.fedDay, today) - 1);
+  return Math.max(0, daysBetween(state.fedDay, today));
 }
 
 export function pupPhaseFor(level: number): PupPhase {

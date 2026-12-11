@@ -4,8 +4,8 @@
 -- user_data.data.pup = { level, fedDay, updatedAt }
 --   level   0..11 — needle notch right after the last feed (11 = full)
 --   fedDay  YYYY-MM-DD — player's local day of the last feed (or adoption)
--- The needle drops one notch for every whole local day that ends without a
--- feed (see src/lib/pup/hunger.ts, which this mirrors).
+-- The needle drops one notch at every local midnight since the last feed
+-- (see src/lib/pup/hunger.ts, which this mirrors).
 --
 -- feed_pup is the only writer once a pup exists: it debits the bone wallet
 -- (ledger kind 'feed') and moves the meter in one transaction.
@@ -84,7 +84,8 @@ begin
     end;
   end if;
 
-  missed := greatest(0, (today - fed_day) - 1);
+  -- One notch per local midnight since the last feed.
+  missed := greatest(0, today - fed_day);
   level_now := least(full_level, greatest(0, level - missed));
 
   if level_now >= full_level then
