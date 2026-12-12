@@ -57,7 +57,7 @@ const PUP_SADDLE_HEIGHT = "8.5rem";
 
 /** The head art's native size, and how much bigger the Play tab draws it. */
 const PUP_ART_SIZE = 256;
-const PUP_SCALE = 1.275;
+const PUP_SCALE = 1.1475;
 /** Pup head box on the Play tab. */
 const PUP_SIZE = PUP_ART_SIZE * PUP_SCALE;
 
@@ -87,10 +87,10 @@ const FEED_CLEARANCE = 106;
 
 /**
  * Speech bubble: just left of the FEED key, its tail reaching left to the
- * pup's jaw (art row ≈168, which is 47px + the tail's 9px under the edge).
+ * pup's jaw (art row ≈168; the bubble top sits the tail's 9px above it).
  * Wide jaws tuck under the bubble rather than squeezing its text.
  */
-const BUBBLE_TOP = 47;
+const BUBBLE_TOP = Math.round((168 - PUP_EDGE_ROW) * PUP_SCALE) - 9;
 const BUBBLE_MIN_LEFT = 163;
 const BUBBLE_MAX_LEFT = 180;
 const BUBBLE_GAP = 10;
