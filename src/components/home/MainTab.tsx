@@ -55,27 +55,28 @@ const PLAY_HEADER_HEIGHT =
 /** Sky band between the title and the white sheet; the pup's head sits on its edge. */
 const PUP_SADDLE_HEIGHT = "8.5rem";
 
-/** The head art's native size, and how much bigger the Play tab draws it. */
+/** The head art's native size, and the most the Play tab scales it up. */
 const PUP_ART_SIZE = 256;
-const PUP_SCALE = 1.1475;
-/** Pup head box on the Play tab. */
-const PUP_SIZE = PUP_ART_SIZE * PUP_SCALE;
+const PUP_MAX_SCALE = 1.1475;
 
 /** Art row of the face's middle, which sits on the sheet edge. */
 const PUP_EDGE_ROW = 124;
-/**
- * How far the head box reaches above the sheet edge: the face's middle
- * sits on the edge, level with the streak/bones box.
- */
-const PUP_ABOVE_EDGE = PUP_EDGE_ROW * PUP_SCALE;
 
 /**
  * Where the pup's nose lands across the sheet: under the "D" of the wordmark
  * (header padding 20px + the D's middle at 101px of the 38.5px-tall logo).
  */
 const PUP_NOSE_X = 20 + 101 + 2;
-/** Head box left edge that puts the nose (art x 128) at PUP_NOSE_X. */
-const PUP_LEFT = PUP_NOSE_X - 128 * PUP_SCALE;
+/**
+ * The head never reaches the hunger meter, streak/bones box or FEED: it keeps
+ * this gap from the gauges' left edge, and this margin from the screen edge.
+ * Where a wide breed doesn't fit with its nose under the D, it slides left,
+ * then shrinks.
+ */
+const PUP_GAUGE_GAP = 6;
+const PUP_SCREEN_MARGIN = 8;
+/** Gauges' left edge on a 375px phone, until it's measured. */
+const GAUGE_LEFT_DEFAULT = 375 - 6 - 160;
 
 /**
  * FEED sits centered under the streak/bones box (10rem wide). Its key is
@@ -90,7 +91,6 @@ const FEED_CLEARANCE = 106;
  * pup's jaw (art row ≈168; the bubble top sits the tail's 9px above it).
  * Wide jaws tuck under the bubble rather than squeezing its text.
  */
-const BUBBLE_TOP = Math.round((168 - PUP_EDGE_ROW) * PUP_SCALE) - 9;
 const BUBBLE_MIN_LEFT = 163;
 const BUBBLE_MAX_LEFT = 180;
 const BUBBLE_GAP = 10;
@@ -177,6 +177,21 @@ export function MainTab({
   } | null>(null);
   const pillBoneRef = useRef<HTMLSpanElement>(null);
   const headRef = useRef<HTMLDivElement>(null);
+  const gaugeRef = useRef<HTMLDivElement>(null);
+  /** Gauges' left edge within the tab, measured (it moves with screen width). */
+  const [gaugeLeft, setGaugeLeft] = useState<number | null>(null);
+  useEffect(() => {
+    const root = containerRef.current;
+    const gauge = gaugeRef.current;
+    if (!root || !gauge) return;
+    const ro = new ResizeObserver(() => {
+      setGaugeLeft(
+        Math.round(gauge.getBoundingClientRect().left - root.getBoundingClientRect().left),
+      );
+    });
+    ro.observe(root);
+    return () => ro.disconnect();
+  }, [containerRef]);
   const readySent = useRef(false);
 
   const streak = liveStreak(readyData?.solo ?? data.solo);
@@ -198,9 +213,24 @@ export function MainTab({
     userData: readyData ?? data,
   });
   const art = pupArt(shownDogId);
+  // Fit the head beside the gauges (see PUP_GAUGE_GAP).
+  const gaugeEdge = (gaugeLeft ?? GAUGE_LEFT_DEFAULT) - PUP_GAUGE_GAP;
+  const pupScale = Math.min(
+    PUP_MAX_SCALE,
+    (gaugeEdge - PUP_SCREEN_MARGIN) / (art.right - art.left),
+  );
+  const pupSize = PUP_ART_SIZE * pupScale;
+  const pupLeft = Math.max(
+    PUP_SCREEN_MARGIN - art.left * pupScale,
+    Math.min(PUP_NOSE_X - 128 * pupScale, gaugeEdge - art.right * pupScale),
+  );
+  // The face's middle sits on the sheet edge, level with the streak/bones box.
+  const pupAboveEdge = PUP_EDGE_ROW * pupScale;
+  // Bubble top: the tail's 9px above the jaw (art row ≈168).
+  const bubbleTop = Math.round((168 - PUP_EDGE_ROW) * pupScale) - 9;
   // Seat the bubble left of FEED with its tail reaching the jaw; very wide
   // faces (corgi ears, the hero's cape) tuck under it.
-  const cheekX = PUP_NOSE_X + (art.cheek - 128) * PUP_SCALE;
+  const cheekX = pupLeft + art.cheek * pupScale;
   const bubbleLeft = Math.round(
     Math.min(BUBBLE_MAX_LEFT, Math.max(BUBBLE_MIN_LEFT, cheekX + BUBBLE_GAP)),
   );
@@ -209,7 +239,7 @@ export function MainTab({
   // Room under the sheet edge for FEED, or for long ears and capes.
   const pupClearance = Math.max(
     FEED_CLEARANCE,
-    Math.round((art.chin - PUP_EDGE_ROW) * PUP_SCALE) + 10,
+    Math.round((art.chin - PUP_EDGE_ROW) * pupScale) + 10,
   );
 
   useEffect(() => {
@@ -308,8 +338,8 @@ export function MainTab({
       token: (f?.token ?? 0) + 1,
       from: { x: b.left + b.width / 2 - r.left, y: b.top + b.height / 2 - r.top },
       to: {
-        x: h.left + 128 * PUP_SCALE - r.left,
-        y: h.top + (art.eye[1] + 34) * PUP_SCALE - r.top,
+        x: h.left + 128 * pupScale - r.left,
+        y: h.top + (art.eye[1] + 34) * pupScale - r.top,
       },
     }));
   }
@@ -423,24 +453,24 @@ export function MainTab({
               ref={headRef}
               className="pointer-events-none absolute z-[60]"
               style={{
-                left: PUP_LEFT,
-                top: `calc(100% - ${PUP_ABOVE_EDGE}px)`,
-                width: PUP_SIZE,
-                height: PUP_SIZE,
+                left: pupLeft,
+                top: `calc(100% - ${pupAboveEdge}px)`,
+                width: pupSize,
+                height: pupSize,
               }}
             >
               {/* Hold space until profile is loaded so we never flash the default golden pup. */}
               {userData.loading || !userData.data ? (
                 <span
                   className="block"
-                  style={{ width: PUP_SIZE, height: PUP_SIZE }}
+                  style={{ width: pupSize, height: pupSize }}
                   aria-hidden
                 />
               ) : (
                 <button
                   type="button"
                   className="pointer-events-none relative block active:scale-[0.98]"
-                  style={{ width: PUP_SIZE, height: PUP_SIZE }}
+                  style={{ width: pupSize, height: pupSize }}
                   onClick={() => setGreetingReopenToken((n) => n + 1)}
                   aria-label="Show pup message"
                 >
@@ -451,7 +481,7 @@ export function MainTab({
                     style={{
                       width: PUP_ART_SIZE,
                       height: PUP_ART_SIZE,
-                      transform: `scale(${PUP_SCALE})`,
+                      transform: `scale(${pupScale})`,
                       transformOrigin: "0 0",
                     }}
                   >
@@ -489,7 +519,7 @@ export function MainTab({
                 reaction={pupReaction}
                 style={{
                   left: bubbleLeft,
-                  top: `calc(100% + ${BUBBLE_TOP}px)`,
+                  top: `calc(100% + ${bubbleTop}px)`,
                   width: `min(7.25rem, calc(100% - ${bubbleLeft + BUBBLE_RIGHT_RESERVE}px))`,
                 }}
                 tailLength={bubbleTail}
@@ -502,7 +532,7 @@ export function MainTab({
                 sheet edge, with the FEED key under the counter */}
             {/* Above the pup so big ears tuck behind the gauges */}
             <div className="pointer-events-none absolute right-1.5 top-0 z-[65] sm:right-3">
-              <div className="relative w-[10rem] -translate-y-1/2">
+              <div ref={gaugeRef} className="relative w-[10rem] -translate-y-1/2">
                 {statsReady ? (
                   <>
                     <HungerMeter
