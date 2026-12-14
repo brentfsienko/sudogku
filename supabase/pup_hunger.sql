@@ -1,8 +1,11 @@
 -- Pup hunger: spend bones to feed your pup (run in the Supabase SQL editor,
 -- after bone_ledger.sql).
 --
--- user_data.data.pup = { level, fedDay, updatedAt }
---   level   0..11 — needle notch right after the last feed (11 = full)
+-- user_data.data.pup = { level, notches, fedDay, updatedAt }
+--   level   0..3 — needle notch right after the last feed (3 = full)
+--   notches 4 — the meter's notch count. Pups saved by the old 12-notch
+--           meter have no notches field; their level is read as
+--           floor(level / 3), the 4-notch segment it fell in.
 --   fedDay  YYYY-MM-DD — player's local day of the last feed (or adoption)
 -- The needle drops one notch at every local midnight since the last feed
 -- (see src/lib/pup/hunger.ts, which this mirrors).
@@ -27,7 +30,7 @@ as $$
 declare
   uid uuid := auth.uid();
   cost constant int := 5;
-  full_level constant int := 11;
+  full_level constant int := 3;
   today date;
   utc_today date := (now() at time zone 'utc')::date;
   bal int;
@@ -76,7 +79,12 @@ begin
   fed_day := today;
   if pup is not null and jsonb_typeof(pup) = 'object' then
     begin
-      level := least(full_level, greatest(0, coalesce((pup->>'level')::int, full_level)));
+      level := coalesce((pup->>'level')::int, full_level);
+      -- Old 12-notch pup: the 4-notch segment its level fell in.
+      if coalesce(pup->>'notches', '') <> '4' then
+        level := level / 3;
+      end if;
+      level := least(full_level, greatest(0, level));
       fed_day := coalesce((pup->>'fedDay')::date, today);
     exception when others then
       level := full_level;
@@ -94,9 +102,10 @@ begin
       'reason', 'full',
       'bones', bal,
       'ownedExclusiveDogs', owned,
-      'pup', coalesce(pup, jsonb_build_object(
-        'level', level, 'fedDay', to_char(fed_day, 'YYYY-MM-DD'), 'updatedAt', now_ms
-      ))
+      'pup', jsonb_build_object(
+        'level', level, 'notches', 4,
+        'fedDay', to_char(fed_day, 'YYYY-MM-DD'), 'updatedAt', now_ms
+      )
     );
   end if;
 
@@ -116,10 +125,11 @@ begin
   where user_id = uid;
 
   insert into public.bone_ledger (user_id, amount, kind, meta)
-  values (uid, -cost, 'feed', jsonb_build_object('level', level_now + 1));
+  values (uid, -cost, 'feed', jsonb_build_object('level', level_now + 1, 'notches', 4));
 
   new_pup := jsonb_build_object(
     'level', level_now + 1,
+    'notches', 4,
     -- Never move the anchor back (another device may be a timezone ahead).
     'fedDay', to_char(greatest(fed_day, today), 'YYYY-MM-DD'),
     'updatedAt', now_ms

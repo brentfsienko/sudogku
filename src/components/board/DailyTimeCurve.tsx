@@ -10,6 +10,8 @@ import { formatTime } from "@/lib/game/scoring";
 
 const W = 320;
 const H = 132;
+/** Band above the curve for the "Fastest" label (only when it's drawn). */
+const FAST_BAND = 16;
 const PAD_X = 10;
 const TOP = 22; // room for the "You" label above the peak
 const BASE = 100; // baseline y
@@ -73,7 +75,12 @@ export function DailyTimeCurve({ dateStr, mySeconds }: Props) {
   const mean = dist.mean;
   // A tiny spread (few, similar times) would draw a spike; keep it readable.
   const sd = Math.max(dist.sd, mean * 0.12, 15);
-  const lo = Math.max(0, Math.min(mean - 3 * sd, mySeconds - sd * 0.5));
+  // Today's fastest solve by someone else, unless you were the fastest.
+  const fastest = dist.min > 0 && dist.min < mySeconds ? dist.min : null;
+  const lo = Math.max(
+    0,
+    Math.min(mean - 3 * sd, mySeconds - sd * 0.5, (fastest ?? Infinity) - sd * 0.3),
+  );
   const hi = Math.max(mean + 3 * sd, mySeconds + sd * 0.5);
 
   // Faster times on the right, slower on the left.
@@ -108,19 +115,52 @@ export function DailyTimeCurve({ dateStr, mySeconds }: Props) {
   const headline =
     pct == null ? null : `Faster than ${pct}% of all other players`;
 
-  // Keep the "You" label inside the chart near the edges.
-  const labelAnchor = meX < 40 ? "start" : meX > W - 40 ? "end" : "middle";
+  const fastX = fastest == null ? null : xOf(fastest);
+  // Keep the "You" label inside the chart near the edges, and off the
+  // fastest line just to its right.
+  const nearFast = fastX != null && fastX - meX < 22;
+  const labelAnchor =
+    meX < 40 ? "start" : meX > W - 40 || nearFast ? "end" : "middle";
+  const fastLabel = fastest == null ? "" : `Fastest ${tickLabel(fastest)}`;
+  const fastAnchor =
+    fastX == null ? "middle" : fastX < 50 ? "start" : fastX > W - 50 ? "end" : "middle";
+  const top = fastest == null ? 0 : FAST_BAND;
 
   return (
     <div className="mt-4">
       <svg
-        viewBox={`0 0 ${W} ${H}`}
+        viewBox={`0 ${-top} ${W} ${H + top}`}
         className="w-full"
         role="img"
         aria-label={`Today's daily times. You finished in ${formatTime(mySeconds)}${
           headline ? `, ${headline.toLowerCase()}` : ""
-        }.`}
+        }.${fastest == null ? "" : ` The fastest time was ${formatTime(fastest)}.`}`}
       >
+        {fastX != null && (
+          <g>
+            <line
+              x1={fastX}
+              x2={fastX}
+              y1={-top + 13}
+              y2={BASE}
+              stroke="var(--foreground)"
+              strokeWidth={1.5}
+              strokeDasharray="3 3"
+              opacity={0.75}
+            />
+            <text
+              x={fastX}
+              y={-top + 9}
+              textAnchor={fastAnchor}
+              fontSize={10}
+              fontWeight={800}
+              fill="var(--foreground)"
+              className="font-display"
+            >
+              {fastLabel}
+            </text>
+          </g>
+        )}
         <path d={area} fill="var(--accent)" fillOpacity={0.14} />
         <path d={beatArea} fill="var(--accent)" fillOpacity={0.32} />
         <path

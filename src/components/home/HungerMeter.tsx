@@ -33,21 +33,8 @@ const VH = CY + 19;
 /** Gap between notches, in degrees, so each reads as its own block. */
 const GAP = 1.6;
 
-/** Far left (deep cherry red) → hot red-orange | lime → far right (emerald). */
-const NOTCH_COLORS = [
-  "#c8001e",
-  "#e0001f",
-  "#f70d26",
-  "#ff2a2a",
-  "#ff4a26",
-  "#ff6a1f",
-  "#a8f22a",
-  "#7fe82c",
-  "#52dc31",
-  "#27cc3a",
-  "#0cb945",
-  "#00a650",
-];
+/** Far left (deep cherry red) → red-orange | lime → far right (emerald). */
+const NOTCH_COLORS = ["#e0001f", "#ff5a1f", "#7fe82c", "#00a650"];
 /** Thin band along each notch's outer edge, for a pixel-art shine. */
 const SHINE_R = R_OUT - 4;
 
@@ -86,9 +73,9 @@ const PHASE_LABEL: Record<PupPhase, string> = {
 };
 
 /**
- * Half-circle hunger gauge: 12 notches of 15°, red half
+ * Half-circle hunger gauge: 4 notches of 45°, red half
  * "Needs bones", green half "Full", in a dome-shaped frame. The needle sits
- * in the notch for `level` (0–11), and only that notch glows.
+ * in the notch for `level` (0–3), and only that notch glows.
  */
 export function HungerMeter({ level, phase, className }: Props) {
   const uid = useId().replace(/:/g, "");

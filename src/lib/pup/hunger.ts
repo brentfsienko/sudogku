@@ -1,10 +1,13 @@
 /**
  * Pup hunger — your pup gets hungrier for every day it isn't fed bones.
  *
- * The meter is a half circle of 12 notches, 15° each. The needle sits in one
- * notch: 0 is the far left ("Needs bones", red) and 11 the far right ("Full",
+ * The meter is a half circle of 4 notches, 45° each. The needle sits in one
+ * notch: 0 is the far left ("Needs bones", red) and 3 the far right ("Full",
  * green). Every midnight, in the player's own time zone, moves it one notch
- * left; every feed moves it one notch right. Notches 0–5 are the red half.
+ * left; every feed moves it one notch right. Notches 0–1 are the red half.
+ *
+ * Pups saved before the meter had 4 notches (12 then) carry no `notches`
+ * field; their level is read as the 4-notch segment it fell in.
  *
  * How the pup looks and what it says follow the needle, so a starving pup
  * perks up a notch at a time as it's fed.
@@ -12,8 +15,10 @@
  * Days are the player's local calendar days, like the play streak.
  */
 
-export const PUP_NOTCHES = 12;
-export const PUP_NOTCH_DEGREES = 15;
+export const PUP_NOTCHES = 4;
+export const PUP_NOTCH_DEGREES = 180 / PUP_NOTCHES;
+/** Notches on the old meter, for reading pups saved before the change. */
+const OLD_NOTCHES = 12;
 export const PUP_FULL_LEVEL = PUP_NOTCHES - 1;
 /** Levels below this are in the red half. */
 export const PUP_RED_BELOW = PUP_NOTCHES / 2;
@@ -21,8 +26,10 @@ export const PUP_RED_BELOW = PUP_NOTCHES / 2;
 export const PUP_FEED_COST = 5;
 
 export type PupState = {
-  /** Needle notch right after the last feed (0 = needs bones, 11 = full). */
+  /** Needle notch right after the last feed (0 = needs bones, 3 = full). */
   level: number;
+  /** Notches on the meter this level counts (absent on old 12-notch pups). */
+  notches: typeof PUP_NOTCHES;
   /** Local day (YYYY-MM-DD) of the last feed, or the day the pup was adopted. */
   fedDay: string;
   /** Epoch ms of the last change. */
@@ -30,8 +37,8 @@ export type PupState = {
 };
 
 /**
- * Where the needle sits: healthy = green half (6–11); hungry = 3–5;
- * ill = 1–2; dying = pinned at 0.
+ * Where the needle sits: healthy = green half (2–3); hungry = 1;
+ * dying = pinned at 0. ("ill" was a step of the old 12-notch meter.)
  */
 export type PupPhase = "healthy" | "hungry" | "ill" | "dying";
 
@@ -72,7 +79,7 @@ function clampLevel(level: number): number {
 
 /** A newly adopted pup: full, counted as fed today. */
 export function seedPup(now = Date.now()): PupState {
-  return { level: PUP_FULL_LEVEL, fedDay: pupDayKey(now), updatedAt: now };
+  return { level: PUP_FULL_LEVEL, notches: PUP_NOTCHES, fedDay: pupDayKey(now), updatedAt: now };
 }
 
 /** Local midnights since the last feed: fed yesterday → 1, fed today → 0. */
@@ -82,7 +89,6 @@ export function pupMissedDays(state: PupState, today = pupDayKey()): number {
 
 export function pupPhaseFor(level: number): PupPhase {
   if (level <= 0) return "dying";
-  if (level <= 2) return "ill";
   if (level < PUP_RED_BELOW) return "hungry";
   return "healthy";
 }
@@ -112,6 +118,7 @@ export function feedPupState(
   const today = pupDayKey(now);
   return {
     level: clampLevel(pupStatus(pup, now).level + 1),
+    notches: PUP_NOTCHES,
     // Never move the anchor back (another device may be a timezone ahead).
     fedDay: pup.fedDay > today ? pup.fedDay : today,
     updatedAt: now,
@@ -126,12 +133,16 @@ export function pupNeedleDegrees(level: number): number {
 export function normalizePup(raw: unknown): PupState | undefined {
   if (!raw || typeof raw !== "object") return undefined;
   const obj = raw as Record<string, unknown>;
-  const level = Number(obj.level);
+  const oldScale = obj.notches !== PUP_NOTCHES;
+  const saved = Number(obj.level);
+  // Old 12-notch pups: the segment of 3 notches that level fell in.
+  const level = oldScale ? Math.floor((saved * PUP_NOTCHES) / OLD_NOTCHES) : saved;
   const fedDay = typeof obj.fedDay === "string" ? obj.fedDay : "";
   if (!Number.isFinite(level) || !DAY_RE.test(fedDay)) return undefined;
   const updatedAt = Number(obj.updatedAt);
   return {
     level: clampLevel(level),
+    notches: PUP_NOTCHES,
     fedDay,
     updatedAt: Number.isFinite(updatedAt) && updatedAt > 0 ? updatedAt : 0,
   };

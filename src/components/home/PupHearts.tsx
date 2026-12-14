@@ -23,8 +23,8 @@ const H = HEART.length * PX;
 const NEEDLE_SETTLE_S = 0.45;
 
 /**
- * Green notches by how many hearts they earn: the first three one heart,
- * the next two a few, full a burst.
+ * Green notches by how many hearts they earn: the one below Full a few,
+ * Full a burst. (Tier 1, a single heart, is for a longer green half.)
  */
 type Tier = 0 | 1 | 2 | 3;
 function heartTier(level: number): Tier {
