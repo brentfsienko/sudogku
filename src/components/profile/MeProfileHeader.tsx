@@ -10,7 +10,7 @@ import { ProfileEditModal } from "@/components/profile/ProfileEditModal";
 import { ProfileEditForm } from "@/components/profile/ProfileEditForm";
 import { PuzzledDaysCalendar } from "@/components/stats/PuzzledDaysCalendar";
 import { FlameIcon, PencilIcon, SettingsIcon, ShareIcon } from "@/components/icons";
-import { useFriends } from "@/lib/friends/useFriends";
+import type { UseFriends } from "@/lib/friends/useFriends";
 import { emptyUserData, type GameLog, type Profile } from "@/lib/stats/types";
 import type { UseUserData } from "@/lib/stats/useUserData";
 import { useOnline } from "@/lib/hooks/useOnline";
@@ -24,6 +24,8 @@ type Props = {
   soloStreak: number;
   bones: number;
   userData: UseUserData;
+  /** The home screen's shared friends list. */
+  friends: UseFriends;
   onSignIn: () => void;
   coachmarkStep?: CoachmarkStep | null;
   onCoachmarkDismiss?: () => void;
@@ -35,6 +37,7 @@ export function MeProfileHeader({
   soloStreak,
   bones,
   userData,
+  friends,
   onSignIn,
   coachmarkStep,
   onCoachmarkDismiss,
@@ -53,7 +56,6 @@ export function MeProfileHeader({
       onCoachmarkDismiss?.();
     }
   }
-  const friends = useFriends(userData.user, profile);
 
   const username = friends.myProfile?.username ?? profile.username;
   const statsData = userData.data ?? emptyUserData(profile);

@@ -128,7 +128,28 @@ async function loadRemoteRetry(uid: string) {
  * Loads stats. When signed in, gameplay fields merge local+remote, but bones
  * and owned exclusives always come from the central user_data wallet.
  */
-export async function loadUserData(): Promise<UserData> {
+export function loadUserData(): Promise<UserData> {
+  // Several hooks load on mount and on resume at the same moment; share one
+  // round trip instead of downloading the save blob once per caller.
+  if (!loadInFlight) {
+    loadInFlight = loadUserDataUncached().finally(() => {
+      loadInFlight = null;
+    });
+  }
+  return loadInFlight;
+}
+
+let loadInFlight: Promise<UserData> | null = null;
+
+/**
+ * This device's copy, with no network. Right after saveUserData the local
+ * copy already holds the merged cloud data and wallet.
+ */
+export function loadUserDataLocal(): UserData {
+  return withDeviceActiveSolos(loadLocal());
+}
+
+async function loadUserDataUncached(): Promise<UserData> {
   const uid = await currentUserId();
   bindStorageScope(uid);
 
@@ -168,14 +189,22 @@ export async function loadUserData(): Promise<UserData> {
 
 export const STATS_UPDATED_EVENT = "sudogku:stats-updated";
 
-export async function saveUserData(data: UserData): Promise<void> {
+export async function saveUserData(
+  data: UserData,
+  opts: {
+    /** `data` was merged with the cloud copy moments ago; skip re-downloading it. */
+    remoteFresh?: boolean;
+  } = {},
+): Promise<void> {
   const uid = await currentUserId();
   bindStorageScope(uid);
   let next = withDeviceActiveSolos(uid ? { ...data, accountId: uid } : data);
   applyActiveSolosToDeviceCache(next);
   saveLocal(next);
   if (uid) {
-    const remote = await loadRemoteRetry(uid);
+    const remote = opts.remoteFresh
+      ? ({ ok: true, data: null } as const)
+      : await loadRemoteRetry(uid);
     if (remote.ok && remote.data) {
       next = mergeUserData(next, remote.data);
       saveLocal(next);

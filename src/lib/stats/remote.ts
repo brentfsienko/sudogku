@@ -40,6 +40,8 @@ export type RemoteLoad =
   | { ok: true; data: null }
   | { ok: false };
 
+const repairedUserIds = new Set<string>();
+
 export async function loadRemote(userId: string): Promise<RemoteLoad> {
   const sb = getSupabase();
   if (!sb) return { ok: false };
@@ -69,7 +71,10 @@ export async function loadRemote(userId: string): Promise<RemoteLoad> {
     normalized.solo.streak !== (raw.solo?.streak ?? 0) ||
     normalized.solo.bestStreak !== (raw.solo?.bestStreak ?? 0) ||
     normalized.solo.lastPlayedDate !== (raw.solo?.lastPlayedDate ?? null);
-  if (needsRepair) {
+  // Once per page load: a repair write echoes back as a change, and if the
+  // fix doesn't stick, repairing on every load would loop.
+  if (needsRepair && !repairedUserIds.has(userId)) {
+    repairedUserIds.add(userId);
     void upsertRemote(userId, normalized);
   }
   return { ok: true, data: normalized };
@@ -177,6 +182,11 @@ export async function awardGameBonesRemote(
     return null;
   }
   return parseWalletPayload(data);
+}
+
+/** Wallet fields from a user_data row's `data` (e.g. a Realtime change). */
+export function walletFromRow(raw: unknown): WalletSnapshot | null {
+  return parseWalletPayload(raw);
 }
 
 /** Current server wallet (ledger-backed). */

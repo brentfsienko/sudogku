@@ -34,7 +34,7 @@ import type { DogId } from "@/lib/theme/dogs";
 import { formatTime } from "@/lib/game/scoring";
 import { hasAuthIntroCompleted } from "@/lib/auth/onboarding";
 import { useOnlineFriends } from "@/lib/friends/useOnlineFriends";
-import { useFriends } from "@/lib/friends/useFriends";
+import { useFriends, type UseFriends } from "@/lib/friends/useFriends";
 import { useNotifications } from "@/lib/friends/useNotifications";
 import { usePushNotifications } from "@/lib/push/usePushNotifications";
 import {
@@ -131,10 +131,13 @@ export function HomePage() {
 
   const userData = useUserData();
   const data = userData.data;
-  // Always-on presence: tracks from app mount regardless of active tab
-  const onlineIds = useOnlineFriends(userData.user?.id ?? null);
-  // One friends list for the Friends and Leaderboard tabs.
+  // One friends list for every tab (each copy cost four requests per load).
   const friends = useFriends(userData.user, data?.profile ?? null);
+  // Always-on presence, limited to friends.
+  const onlineIds = useOnlineFriends(
+    userData.user?.id ?? null,
+    friends.friends.map((f) => f.userId),
+  );
   const online = useOnline();
 
   // Push notification subscription
@@ -152,7 +155,7 @@ export function HomePage() {
   );
   useNotifications({
     userId: userData.user?.id ?? null,
-    onRefresh: () => setTab((t) => t), // nudge friends tab to re-fetch on next mount
+    onRefresh: () => void friends.refresh(), // show the new request / invite
     onGameInvite: handleGameInvite,
     // Backup: if the one-time popup hasn't shown yet, offer it on first invite.
     onFirstNotification: () => {
@@ -306,6 +309,7 @@ export function HomePage() {
                 onSignIn={requestSignIn}
                 onReady={() => setPlayReady(true)}
                 onViewDailyLeaderboard={() => handleTabChange("leaderboard")}
+                friends={friends}
               />
             </div>
           )}
@@ -378,6 +382,7 @@ export function HomePage() {
                   bones: statsForMe.bones ?? 0,
                 }}
                 userData={userData}
+                friends={friends}
                 onSignIn={requestSignIn}
                 coachmarkStep={coachmarkStep}
                 onCoachmarkDismiss={() => setCoachmarkStep(null)}
@@ -413,6 +418,7 @@ const DIFFICULTY_COLORS: Record<Difficulty, string> = {
 function MeTab({
   data,
   userData,
+  friends,
   onSignIn,
   coachmarkStep,
   onCoachmarkDismiss,
@@ -425,6 +431,7 @@ function MeTab({
     bones: number;
   };
   userData: ReturnType<typeof useUserData>;
+  friends: UseFriends;
   onSignIn: () => void;
   coachmarkStep?: import("@/lib/onboarding").CoachmarkStep | null;
   onCoachmarkDismiss?: () => void;
@@ -489,6 +496,7 @@ function MeTab({
         soloStreak={liveStreak(solo)}
         bones={data.bones ?? 0}
         userData={userData}
+        friends={friends}
         onSignIn={onSignIn}
         coachmarkStep={coachmarkStep}
         onCoachmarkDismiss={onCoachmarkDismiss}

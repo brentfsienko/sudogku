@@ -40,7 +40,7 @@ import {
 import { PawIcon, UsersIcon } from "@/components/icons";
 import { createGameInvite } from "@/lib/friends/api";
 import type { PublicProfile } from "@/lib/friends/types";
-import { useFriends } from "@/lib/friends/useFriends";
+import type { UseFriends } from "@/lib/friends/useFriends";
 import { newRoomCode } from "@/lib/game/room";
 import { useOnline } from "@/lib/hooks/useOnline";
 import { trackPupFed } from "@/lib/analytics/pup";
@@ -104,6 +104,8 @@ type Props = {
   userData: UseUserData;
   onSignIn: () => void;
   onViewDailyLeaderboard: () => void;
+  /** The home screen's shared friends list. */
+  friends: UseFriends;
   /** Fired once when stats are loaded and the play UI has painted. */
   onReady?: () => void;
 };
@@ -149,12 +151,12 @@ export function MainTab({
   userData,
   onSignIn,
   onViewDailyLeaderboard,
+  friends,
   onReady,
 }: Props) {
   const router = useRouter();
   const online = useOnline();
   const readyData = userData.data;
-  const friends = useFriends(userData.user, readyData?.profile ?? null);
   const { sheetRef, offset, pulling } = usePullableSheet();
   const { containerRef, pull, progress, state: ptrState, snapping } = usePullToRefresh(
     () => userData.refresh(),

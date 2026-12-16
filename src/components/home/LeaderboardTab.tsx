@@ -110,6 +110,7 @@ export function LeaderboardTab({
         key={initialSize ?? 9}
         friends={friends.friends}
         myId={userData.user.id}
+        myProfile={friends.myProfile}
         initialSize={initialSize}
       />
     </div>

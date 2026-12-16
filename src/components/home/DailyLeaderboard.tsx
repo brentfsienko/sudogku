@@ -18,10 +18,16 @@ import { DogAvatar } from "@/components/DogAvatar";
 import type { Friend } from "@/lib/friends/types";
 import type { PublicProfile } from "@/lib/friends/types";
 import { DailyResultSheet } from "./DailyResultSheet";
+import { onAppResume } from "@/lib/hooks/onAppResume";
+
+// Dates/sizes whose local result is known to be in daily_results already.
+const syncedResults = new Set<string>();
 
 type Props = {
   friends: Friend[];
   myId: string;
+  /** Your public profile, if already loaded (saves a request). */
+  myProfile?: PublicProfile | null;
   initialDate?: string;
   /** Board size shown first (defaults to 9×9). */
   initialSize?: BoardSize;
@@ -157,7 +163,13 @@ function SizeFilter({
   );
 }
 
-export function DailyLeaderboard({ friends, myId, initialDate, initialSize }: Props) {
+export function DailyLeaderboard({
+  friends,
+  myId,
+  myProfile: knownMyProfile,
+  initialDate,
+  initialSize,
+}: Props) {
   const today = getPSTDate();
   const [viewingDate, setViewingDate] = useState(initialDate ?? today);
   const [size, setSize] = useState<BoardSize>(initialSize ?? 9);
@@ -181,28 +193,30 @@ export function DailyLeaderboard({ friends, myId, initialDate, initialSize }: Pr
     let cancelled = false;
     void (async () => {
       // Recover local completions that never made it to daily_results.
-      if (viewingDate === today) {
+      // Only a result saved on this device can be missing from the cloud,
+      // and once it's there it stays there.
+      const syncKey = `${viewingDate}:${size}`;
+      const local =
+        viewingDate === today ? loadDailyResultLocal(viewingDate, size) : null;
+      if (local && !syncedResults.has(syncKey)) {
         const synced = await ensureDailyResultSynced(viewingDate, size);
-        const local = loadDailyResultLocal(viewingDate, size);
-        if (!cancelled && local && !synced.ok) {
+        if (synced.ok) syncedResults.add(syncKey);
+        else if (!cancelled) {
           setSyncHint(synced.error ?? "Couldn't sync your score. Tap retry.");
         }
       }
       if (cancelled) return;
 
-      const [results, myProfile, ...friendProfiles] = await Promise.all([
+      // The friends list already carries each friend's name and pup.
+      const [results, myProfile] = await Promise.all([
         fetchLeaderboard(viewingDate, friendIds, myId, size),
-        fetchMyPublicProfile(myId),
-        ...friends.map((f) => fetchMyPublicProfile(f.userId)),
+        knownMyProfile ?? fetchMyPublicProfile(myId),
       ]);
       if (cancelled) return;
 
       const profileMap = new Map<string, PublicProfile>();
       if (myProfile) profileMap.set(myId, myProfile);
-      friends.forEach((f, i) => {
-        const p = friendProfiles[i];
-        if (p) profileMap.set(f.userId, p);
-      });
+      for (const f of friends) profileMap.set(f.userId, f);
 
       // Preload your time curve so tapping your row opens it instantly.
       const mine = results.find((e) => e.userId === myId);
@@ -221,19 +235,8 @@ export function DailyLeaderboard({ friends, myId, initialDate, initialSize }: Pr
     };
   }, [viewingDate, size, myId, friendIds.join(","), reloadToken, today]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(() => {
-    const refresh = () => {
-      if (document.visibilityState === "visible") {
-        setReloadToken((n) => n + 1);
-      }
-    };
-    document.addEventListener("visibilitychange", refresh);
-    window.addEventListener("focus", refresh);
-    return () => {
-      document.removeEventListener("visibilitychange", refresh);
-      window.removeEventListener("focus", refresh);
-    };
-  }, []);
+  // Friends' new times when the app comes back (throttled).
+  useEffect(() => onAppResume(() => setReloadToken((n) => n + 1)), []);
 
   const canGoForward = viewingDate < today;
 

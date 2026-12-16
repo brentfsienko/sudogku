@@ -7,6 +7,7 @@ import { getSupabase, isSupabaseConfigured } from "@/lib/supabase/client";
 import { loadLocal, saveLocal } from "./local";
 import {
   loadUserData,
+  loadUserDataLocal,
   saveUserData,
   seedRemoteIfMissing,
   STATS_UPDATED_EVENT,
@@ -22,9 +23,12 @@ import {
   applyWallet,
   feedPupRemote,
   purchaseExclusiveDogRemote,
+  walletFromRow,
 } from "./remote";
+import { onAppResume } from "@/lib/hooks/onAppResume";
 import {
   feedPupState,
+  normalizePup,
   pupDayKey,
   pupStatus,
   PUP_FEED_COST,
@@ -92,6 +96,10 @@ export function useUserData(): UseUserData {
   const [loading, setLoading] = useState(true);
   const dataRef = useRef<UserData | null>(null);
   const userRef = useRef<AuthUser | null>(null);
+  // Account whose cloud data is loaded (or loading). Supabase re-emits
+  // SIGNED_IN every time the tab becomes visible; only a new account should
+  // trigger the full load + reconcile + save.
+  const loadedUidRef = useRef<string | null>(null);
 
   const setDataBoth = useCallback((next: UserData) => {
     dataRef.current = next;
@@ -124,6 +132,7 @@ export function useUserData(): UseUserData {
           authUser = u ? { id: u.id, email: u.email ?? null } : null;
           userRef.current = authUser;
           if (authUser?.id) setStorageScopeUserId(authUser.id);
+          if (authUser) loadedUidRef.current = authUser.id;
           if (active) setUser(authUser);
         }
         let d = withOwnerProfile(await loadUserData(), authUser?.email);
@@ -147,7 +156,7 @@ export function useUserData(): UseUserData {
             },
           };
           if (active) setDataBoth(next);
-          await saveUserData(next);
+          await saveUserData(next, { remoteFresh: true });
         }
       } catch (err) {
         console.warn("[stats] init failed, using local data:", err);
@@ -171,6 +180,7 @@ export function useUserData(): UseUserData {
         setStorageScopeUserId(authUser.id);
         setUser(authUser);
       } else if (event === "SIGNED_OUT") {
+        loadedUidRef.current = null;
         userRef.current = null;
         setStorageScopeUserId(null);
         setUser(null);
@@ -192,6 +202,10 @@ export function useUserData(): UseUserData {
           if (event === "PASSWORD_RECOVERY" || event === "USER_UPDATED") {
             return;
           }
+          // Same account as already loaded: a tab-visible SIGNED_IN, an
+          // INITIAL_SESSION racing init(), or a TOKEN_REFRESHED. Nothing new.
+          if (loadedUidRef.current === u.id) return;
+          loadedUidRef.current = u.id;
           // Switch to this account's scoped cache. Do not merge guest / other
           // account localStorage into the new session.
           if (event === "SIGNED_IN" && active) {
@@ -217,7 +231,7 @@ export function useUserData(): UseUserData {
             },
           };
           if (active) setDataBoth(merged);
-          void saveUserData(merged);
+          void saveUserData(merged, { remoteFresh: true });
         } catch {
           if (active) setDataBoth(loadLocal());
         } finally {
@@ -226,23 +240,18 @@ export function useUserData(): UseUserData {
       })();
     });
 
-    const onVisible = () => {
-      if (document.visibilityState === "visible") void refresh();
-    };
+    // Pick up other devices' progress when the app comes back (throttled).
+    const stopResume = onAppResume(() => void refresh());
+    // A save on this device already merged the cloud copy into local storage.
     const onStats = () => {
-      void refresh();
+      if (active) setDataBoth(loadUserDataLocal());
     };
-    document.addEventListener("visibilitychange", onVisible);
-    window.addEventListener("focus", onVisible);
-    window.addEventListener("pageshow", onVisible);
     window.addEventListener(STATS_UPDATED_EVENT, onStats);
 
     return () => {
       active = false;
       sub?.data.subscription.unsubscribe();
-      document.removeEventListener("visibilitychange", onVisible);
-      window.removeEventListener("focus", onVisible);
-      window.removeEventListener("pageshow", onVisible);
+      stopResume();
       window.removeEventListener(STATS_UPDATED_EVENT, onStats);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -253,6 +262,10 @@ export function useUserData(): UseUserData {
     if (!uid || !isSupabaseConfigured) return;
     const sb = getSupabase();
     if (!sb) return;
+    // Bones, owned dogs and the pup's bowl can change on another device (or
+    // server-side). The change already carries the row, so apply those fields
+    // from it instead of downloading the whole save again: every save from
+    // this device echoes back here too.
     const channel = sb
       .channel(`user-data-wallet-${uid}`)
       .on(
@@ -263,27 +276,25 @@ export function useUserData(): UseUserData {
           table: "user_data",
           filter: `user_id=eq.${uid}`,
         },
-        () => {
-          void refresh();
-        },
-      )
-      .on(
-        "postgres_changes",
-        {
-          event: "*",
-          schema: "public",
-          table: "bone_wallets",
-          filter: `user_id=eq.${uid}`,
-        },
-        () => {
-          void refresh();
+        (payload) => {
+          const row = (payload.new ?? {}) as { data?: unknown };
+          const current = dataRef.current;
+          if (!current || !row.data || typeof row.data !== "object") return;
+          const wallet = walletFromRow(row.data);
+          const pup = normalizePup((row.data as { pup?: unknown }).pup);
+          let next = current;
+          if (wallet) next = applyWallet(next, wallet);
+          if (pup) next = { ...next, pup };
+          if (next === current) return;
+          setDataBoth(next);
+          saveLocal(next);
         },
       )
       .subscribe();
     return () => {
       void sb.removeChannel(channel);
     };
-  }, [user?.id, refresh]);
+  }, [user?.id, setDataBoth]);
 
   const updateProfile = useCallback(
     async (next: Partial<Profile>) => {

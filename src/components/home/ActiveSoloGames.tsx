@@ -13,6 +13,7 @@ import {
 } from "@/lib/game/activeSolo";
 import { claimSoloFinish } from "@/lib/game/finishedSolo";
 import { abandonSoloGame, loadUserData, STATS_UPDATED_EVENT } from "@/lib/stats/store";
+import { onAppResume } from "@/lib/hooks/onAppResume";
 import { formatGameClock } from "@/lib/game/format";
 import { elapsedSeconds, type GameSnapshot } from "@/lib/game/store";
 import { DIFFICULTY_LABELS } from "@/lib/game/types";
@@ -211,20 +212,15 @@ export function ActiveSoloGames({ profile, userEmail }: Props) {
         syncing = false;
       }
     };
-    void syncFromAccount();
-    const onVisible = () => {
-      if (document.visibilityState === "visible") void syncFromAccount();
-    };
-    const onFocus = () => void syncFromAccount();
+    // No sync on mount: the parent waits for stats, which just loaded the
+    // account. On resume this shares useUserData's in-flight load.
+    const stopResume = onAppResume(() => void syncFromAccount());
     window.addEventListener(ACTIVE_SOLO_UPDATED_EVENT, refreshLocal);
     window.addEventListener(STATS_UPDATED_EVENT, refreshLocal);
-    window.addEventListener("focus", onFocus);
-    document.addEventListener("visibilitychange", onVisible);
     return () => {
+      stopResume();
       window.removeEventListener(ACTIVE_SOLO_UPDATED_EVENT, refreshLocal);
       window.removeEventListener(STATS_UPDATED_EVENT, refreshLocal);
-      window.removeEventListener("focus", onFocus);
-      document.removeEventListener("visibilitychange", onVisible);
     };
   }, []);
 
