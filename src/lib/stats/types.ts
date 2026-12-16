@@ -134,7 +134,12 @@ export type UserData = {
   bonesUpdatedAt?: number;
   ownedExclusiveDogs: ExclusiveDogId[];
   triviaGuesses?: Record<string, TriviaUserGuess>;
-  /** In-progress solo boards — synced when signed in. */
+  /**
+   * In-progress solo boards — synced when signed in. In memory this holds
+   * every size; in the cloud row 4×4 / 6×6 boards go under `activeSmallSolos`
+   * instead (see splitActiveSolosForCloud) so builds from before board sizes,
+   * which draw every save as a 9×9, never load them.
+   */
   activeSolos?: ActiveSoloSave[];
   /**
    * IDs of games that have been finished or quit on any device.
@@ -358,6 +363,29 @@ function normalizeOwnedExclusiveDogs(
     }
   }
   return out;
+}
+
+/** Cloud-only field for 4×4 / 6×6 in-progress boards (older builds ignore it). */
+export const ACTIVE_SMALL_SOLOS_KEY = "activeSmallSolos";
+
+function isNineByNineSave(item: ActiveSoloSave): boolean {
+  return item.snapshot.puzzle.length === 81;
+}
+
+/**
+ * Shape a blob for the cloud row: 9×9 saves stay in `activeSolos`, the
+ * smaller boards move to `activeSmallSolos`. A build from before sizes reads
+ * only `activeSolos`, so it can't open a 4×4 as a broken 9×9 board.
+ */
+export function splitActiveSolosForCloud(
+  data: UserData,
+): UserData & { [ACTIVE_SMALL_SOLOS_KEY]: ActiveSoloSave[] } {
+  const all = data.activeSolos ?? [];
+  return {
+    ...data,
+    activeSolos: all.filter(isNineByNineSave),
+    [ACTIVE_SMALL_SOLOS_KEY]: all.filter((item) => !isNineByNineSave(item)),
+  };
 }
 
 /** Merge in-progress solo games from two devices (newer `updatedAt` wins per id). */
@@ -617,7 +645,11 @@ export function normalizeUserData(raw: Partial<UserData> | null | undefined): Us
       raw.ownedExclusiveDogs as ExclusiveDogId[] | undefined,
     ),
     triviaGuesses: normalizeTriviaGuesses(raw.triviaGuesses),
-    activeSolos: mergeActiveSolos([], raw.activeSolos),
+    // A cloud row keeps small boards apart (splitActiveSolosForCloud).
+    activeSolos: mergeActiveSolos(
+      raw.activeSolos,
+      (raw as { [ACTIVE_SMALL_SOLOS_KEY]?: ActiveSoloSave[] })[ACTIVE_SMALL_SOLOS_KEY],
+    ),
     finishedSoloIds: Array.isArray(raw.finishedSoloIds)
       ? (raw.finishedSoloIds as string[])
       : [],

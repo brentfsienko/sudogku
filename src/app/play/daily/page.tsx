@@ -48,6 +48,7 @@ import { fetchFriends } from "@/lib/friends/api";
 import { getSupabase } from "@/lib/supabase/client";
 import type { Friend } from "@/lib/friends/types";
 import { useTrackRedditGameStart } from "@/lib/analytics/useTrackRedditGameStart";
+import { useIsClient } from "@/lib/hooks/useIsClient";
 
 function buildInitialSnapshot(activeId: string, size: BoardSize): GameSnapshot {
   const saved = loadActiveSolo(activeId);
@@ -331,7 +332,16 @@ function DailyPicker() {
   );
 }
 
+/**
+ * Saves and results live in localStorage, so the picker and the board are only
+ * built in the browser: the server and hydration render the loading screen.
+ */
 function DailyInner() {
+  const isClient = useIsClient();
+  return isClient ? <DailyClient /> : <LoadingPaws />;
+}
+
+function DailyClient() {
   const params = useSearchParams();
   const raw = Number(params.get("s"));
   if (!isBoardSize(raw)) return <DailyPicker />;

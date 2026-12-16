@@ -6,6 +6,7 @@ import { normalizePup, type PupState } from "@/lib/pup/hunger";
 import {
   normalizeUserData,
   repairSoloStreak,
+  splitActiveSolosForCloud,
   sumHistorySquares,
   type UserData,
 } from "./types";
@@ -118,7 +119,7 @@ export async function upsertRemote(
   if (!sb) return null;
   try {
     const { data: returned, error } = await withTimeout(
-      sb.rpc("upsert_user_stats", { p_data: data }),
+      sb.rpc("upsert_user_stats", { p_data: splitActiveSolosForCloud(data) }),
       12_000,
     );
     if (error) {

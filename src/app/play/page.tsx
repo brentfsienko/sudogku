@@ -26,6 +26,7 @@ import {
 import { loadLocal } from "@/lib/stats/local";
 import { liveStreak } from "@/lib/stats/types";
 import { useTrackRedditGameStart } from "@/lib/analytics/useTrackRedditGameStart";
+import { useIsClient } from "@/lib/hooks/useIsClient";
 
 function parseDifficulty(value: string | null): Difficulty {
   return DIFFICULTIES.includes(value as Difficulty)
@@ -178,7 +179,16 @@ function SoloGame({
   );
 }
 
+/**
+ * The puzzle is random (or resumed from localStorage), so it is only built in
+ * the browser: the server and hydration render the loading screen.
+ */
 function PlayInner() {
+  const isClient = useIsClient();
+  return isClient ? <PlayClient /> : <LoadingPaws />;
+}
+
+function PlayClient() {
   const router = useRouter();
   const params = useSearchParams();
   const resumeParam = params.get("resume");
