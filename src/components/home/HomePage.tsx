@@ -9,6 +9,7 @@ import { MainTab } from "@/components/home/MainTab";
 import { TabScreenHeader } from "@/components/home/TabScreenHeader";
 import { BottomNav, type HomeTab } from "@/components/home/BottomNav";
 import { FriendsTab } from "@/components/home/FriendsTab";
+import { LeaderboardTab } from "@/components/home/LeaderboardTab";
 import { AppSplash } from "@/components/AppSplash";
 import { MeProfileHeader } from "@/components/profile/MeProfileHeader";
 import { DogAvatar } from "@/components/DogAvatar";
@@ -33,6 +34,7 @@ import type { DogId } from "@/lib/theme/dogs";
 import { formatTime } from "@/lib/game/scoring";
 import { hasAuthIntroCompleted } from "@/lib/auth/onboarding";
 import { useOnlineFriends } from "@/lib/friends/useOnlineFriends";
+import { useFriends } from "@/lib/friends/useFriends";
 import { useNotifications } from "@/lib/friends/useNotifications";
 import { usePushNotifications } from "@/lib/push/usePushNotifications";
 import {
@@ -83,10 +85,10 @@ import {
 export function HomePage() {
   const router = useRouter();
   const [tab, setTab] = useState<HomeTab>("main");
-  // Which Friends sub-tab to show. Nav resets to "friends"; daily CTA sets "daily".
-  const [friendsInitSubTab, setFriendsInitSubTab] = useState<"friends" | "daily">("friends");
-  // Board size the Daily leaderboard opens on (deep link ?s=4|6|9).
-  const [dailyLeaderboardSize, setDailyLeaderboardSize] = useState<BoardSize | undefined>();
+  // Board size the Leaderboard tab opens on (deep link ?s=4|6|9).
+  const [leaderboardSize, setLeaderboardSize] = useState<BoardSize | undefined>();
+  // The leaderboard fetches on mount, so mount it only once it's been opened.
+  const [leaderboardOpened, setLeaderboardOpened] = useState(false);
   const [coachmarkStep, setCoachmarkStep] = useState<CoachmarkStep | null>(null);
   const [playReady, setPlayReady] = useState(false);
 
@@ -94,17 +96,25 @@ export function HomePage() {
     setCoachmarkStep(getCoachmarkStep());
   }, []);
 
-  // Deep-link from daily finish (and similar): /?tab=friends&sub=daily
+  // Deep-link from daily finish (and similar): /?tab=leaderboard&s=6
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    const tabParam = params.get("tab");
-    const subParam = params.get("sub");
-    if (tabParam !== "main" && tabParam !== "friends" && tabParam !== "me") return;
+    let tabParam = params.get("tab");
+    // Old links (and old cached pages) used the Friends tab's Daily pill.
+    if (tabParam === "friends" && params.get("sub") === "daily") tabParam = "leaderboard";
+    if (
+      tabParam !== "main" &&
+      tabParam !== "leaderboard" &&
+      tabParam !== "friends" &&
+      tabParam !== "me"
+    ) {
+      return;
+    }
 
-    if (tabParam === "friends" && (subParam === "daily" || subParam === "friends")) {
-      setFriendsInitSubTab(subParam);
+    if (tabParam === "leaderboard") {
       const sizeParam = Number(params.get("s"));
-      if (subParam === "daily" && isBoardSize(sizeParam)) setDailyLeaderboardSize(sizeParam);
+      if (isBoardSize(sizeParam)) setLeaderboardSize(sizeParam);
+      setLeaderboardOpened(true);
     }
     setTab(tabParam);
     window.history.replaceState(null, "", "/");
@@ -115,7 +125,7 @@ export function HomePage() {
       advanceCoachmarkToAvatar();
       setCoachmarkStep("avatar");
     }
-    if (next === "friends") setFriendsInitSubTab("friends");
+    if (next === "leaderboard") setLeaderboardOpened(true);
     setTab(next);
   }
 
@@ -123,6 +133,8 @@ export function HomePage() {
   const data = userData.data;
   // Always-on presence: tracks from app mount regardless of active tab
   const onlineIds = useOnlineFriends(userData.user?.id ?? null);
+  // One friends list for the Friends and Leaderboard tabs.
+  const friends = useFriends(userData.user, data?.profile ?? null);
   const online = useOnline();
 
   // Push notification subscription
@@ -293,10 +305,31 @@ export function HomePage() {
                 userData={userData}
                 onSignIn={requestSignIn}
                 onReady={() => setPlayReady(true)}
-                onViewDailyLeaderboard={() => {
-                  setFriendsInitSubTab("daily");
-                  setTab("friends");
-                }}
+                onViewDailyLeaderboard={() => handleTabChange("leaderboard")}
+              />
+            </div>
+          )}
+
+          {(tab === "leaderboard" || leaderboardOpened) && (
+            <div
+              className={
+                tab === "leaderboard"
+                  ? "flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto bg-[var(--background)] px-5 pb-6"
+                  : "pointer-events-none invisible absolute inset-0"
+              }
+              style={
+                tab === "leaderboard"
+                  ? { paddingTop: "calc(env(safe-area-inset-top) + 1.25rem)" }
+                  : undefined
+              }
+              aria-hidden={tab !== "leaderboard"}
+            >
+              <LeaderboardTab
+                userData={userData}
+                friends={friends}
+                onSignIn={requestSignIn}
+                onAddFriends={() => handleTabChange("friends")}
+                initialSize={leaderboardSize}
               />
             </div>
           )}
@@ -317,9 +350,8 @@ export function HomePage() {
             >
               <FriendsTab
                 userData={userData}
+                friends={friends}
                 onSignIn={requestSignIn}
-                initialSubTab={friendsInitSubTab}
-                initialDailySize={dailyLeaderboardSize}
                 onlineIds={onlineIds}
               />
             </div>

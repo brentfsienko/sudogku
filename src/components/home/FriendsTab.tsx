@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { DogAvatar } from "@/components/DogAvatar";
 import {
@@ -14,11 +14,7 @@ import {
 } from "@/components/home/FriendListPanel";
 import { AddFriendSheet } from "@/components/home/AddFriendSheet";
 import { TabScreenHeader } from "@/components/home/TabScreenHeader";
-import { DailyLeaderboard } from "@/components/home/DailyLeaderboard";
-import type { BoardSize } from "@/lib/sudoku/geometry";
-import { getPSTDate } from "@/lib/daily/puzzle";
-import { useDailySizesCompletion } from "@/lib/daily/useDailySizes";
-import { ChevronRightIcon, SearchIcon, UserPlusIcon } from "@/components/icons";
+import { SearchIcon, UserPlusIcon } from "@/components/icons";
 import type { DogId } from "@/lib/theme/dogs";
 import { GAME_MODE_LABELS } from "@/lib/game/types";
 import { newRoomCode } from "@/lib/game/room";
@@ -26,7 +22,7 @@ import {
   createGameInvite,
   markInviteJoined,
 } from "@/lib/friends/api";
-import { useFriends } from "@/lib/friends/useFriends";
+import type { UseFriends } from "@/lib/friends/useFriends";
 import type { UseUserData } from "@/lib/stats/useUserData";
 import type { PublicProfile } from "@/lib/friends/types";
 import { useOnline } from "@/lib/hooks/useOnline";
@@ -41,42 +37,31 @@ function formatInviteAge(createdAt: string): string {
   return `${Math.floor(hrs / 24)}d ago`;
 }
 
-type SubTab = "friends" | "daily";
-
 type Props = {
   userData: UseUserData;
+  /** Shared with the Leaderboard tab so friends are fetched once. */
+  friends: UseFriends;
   onSignIn: () => void;
-  initialSubTab?: SubTab;
-  /** Board size the Daily leaderboard opens on. */
-  initialDailySize?: BoardSize;
   /** Passed from the root so presence is tracked even when this tab isn't active. */
   onlineIds?: Set<string>;
 };
 
 export function FriendsTab({
   userData,
+  friends,
   onSignIn,
-  initialSubTab,
-  initialDailySize,
   onlineIds = new Set(),
 }: Props) {
   const router = useRouter();
   const online = useOnline();
   const searchRef = useRef<HTMLInputElement>(null);
   const profile = userData.data?.profile ?? null;
-  const friends = useFriends(userData.user, profile);
-  const [subTab, setSubTab] = useState<SubTab>(initialSubTab ?? "friends");
-
-  useEffect(() => {
-    if (initialSubTab) setSubTab(initialSubTab);
-  }, [initialSubTab]);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<PublicProfile[]>([]);
   const [searching, setSearching] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [inviteFriend, setInviteFriend] = useState<PublicProfile | null>(null);
   const [addFriendOpen, setAddFriendOpen] = useState(false);
-  const { allComplete: dailyDone } = useDailySizesCompletion(getPSTDate());
 
   if (!userData.authConfigured) {
     return (
@@ -168,55 +153,6 @@ export function FriendsTab({
     return a.username.localeCompare(b.username);
   });
 
-  // Segmented sub-tab pill (shared across both views)
-  const subTabPill = (
-    <div className="px-panel flex self-start rounded bg-[var(--surface-soft)] p-0.5">
-      {(["friends", "daily"] as SubTab[]).map((t) => (
-        <button
-          key={t}
-          type="button"
-          onClick={() => setSubTab(t)}
-          className={`rounded px-4 py-1.5 text-[13px] font-semibold transition ${
-            subTab === t
-              ? "bg-white text-[var(--foreground)] shadow-sm"
-              : "text-[var(--muted)]"
-          }`}
-        >
-          {t === "daily" ? "Daily" : "Friends"}
-        </button>
-      ))}
-    </div>
-  );
-
-  // Daily leaderboard sub-tab
-  if (subTab === "daily") {
-    return (
-      <div className="flex flex-col gap-5">
-        <TabScreenHeader title="Friends" />
-        {subTabPill}
-        {!dailyDone && (
-          <button
-            type="button"
-            onClick={() => router.push("/play/daily")}
-            className="flex w-full items-center justify-between rounded-md bg-[var(--primary)] px-5 py-3.5 text-left text-white active:opacity-90 border-2 border-[#2b2119] shadow-[0_3px_0_0_#2b2119]"
-          >
-            <div>
-              <p className="font-display text-sm font-extrabold">Today's Daily Challenge</p>
-              <p className="text-xs opacity-80">Play now to get on the leaderboard</p>
-            </div>
-            <ChevronRightIcon className="h-5 w-5 shrink-0 opacity-80" />
-          </button>
-        )}
-        <DailyLeaderboard
-          key={initialDailySize ?? 9}
-          friends={friends.friends}
-          myId={userData.user?.id ?? ""}
-          initialSize={initialDailySize}
-        />
-      </div>
-    );
-  }
-
   return (
     <div className="flex flex-col gap-5">
       <TabScreenHeader
@@ -233,7 +169,6 @@ export function FriendsTab({
           </button>
         }
       />
-      {subTabPill}
       {!online ? (
         <p className="rounded-md bg-[var(--list-panel)] px-3 py-2 text-center text-xs font-semibold text-[var(--muted)]">
           Friends search and invites need a connection. You can still play solo or daily offline.

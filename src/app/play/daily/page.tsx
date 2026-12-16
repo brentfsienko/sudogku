@@ -349,7 +349,7 @@ function DailyClient() {
 
 /** Friends tab, Daily leaderboard, with this board size selected. */
 function dailyLeaderboardHref(size: BoardSize): string {
-  return `/?tab=friends&sub=daily&s=${size}`;
+  return `/?tab=leaderboard&s=${size}`;
 }
 
 function DailySizeScreen({ size }: { size: BoardSize }) {

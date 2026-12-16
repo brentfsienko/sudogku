@@ -1,10 +1,10 @@
 "use client";
 
 import type { ComponentType, SVGProps } from "react";
-import { HomeIcon, PawIcon, UsersIcon } from "@/components/icons";
+import { HomeIcon, PawIcon, TrophyIcon, UsersIcon } from "@/components/icons";
 import type { CoachmarkStep } from "@/lib/onboarding";
 
-export type HomeTab = "main" | "friends" | "me";
+export type HomeTab = "main" | "leaderboard" | "friends" | "me";
 
 const TABS: {
   id: HomeTab;
@@ -12,6 +12,7 @@ const TABS: {
   Icon: ComponentType<SVGProps<SVGSVGElement>>;
 }[] = [
   { id: "main", label: "Play", Icon: HomeIcon },
+  { id: "leaderboard", label: "Leaderboard", Icon: TrophyIcon },
   { id: "friends", label: "Friends", Icon: UsersIcon },
   { id: "me", label: "Me", Icon: PawIcon },
 ];
