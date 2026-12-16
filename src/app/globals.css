@@ -149,32 +149,11 @@ body {
 }
 
 /*
- * iPhone Add to Home Screen: innerHeight is shorter than the painted screen,
- * which leaves a white band under the app. Fill the real viewport with inset:0.
+ * iPhone home-screen app: sized like Safari (--app-height = innerHeight),
+ * which fills the screen with the regular status bar (see seo.ts). The nav
+ * keeps clear of the home indicator.
  */
 @media (max-width: 767px) {
-  html.ios-standalone {
-    height: 100%;
-    height: -webkit-fill-available;
-  }
-
-  html.ios-standalone body {
-    position: fixed !important;
-    inset: 0 !important;
-    width: 100% !important;
-    height: 100% !important;
-    max-height: none !important;
-    overflow: hidden;
-    background-color: var(--surface);
-  }
-
-  html.ios-standalone .app-viewport-root {
-    position: absolute;
-    inset: 0;
-    height: auto !important;
-    max-height: none;
-  }
-
   html.ios-standalone .bottom-nav-dock {
     padding-bottom: env(safe-area-inset-bottom, 0px);
   }

@@ -75,7 +75,7 @@ export default function RootLayout({
         <script
           dangerouslySetInnerHTML={{
             __html:
-              "(function(){var d=document.documentElement,s=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone;if(s){d.classList.add('ios-standalone');}else{d.style.setProperty('--app-height',Math.max(window.innerHeight,document.documentElement.clientHeight)+'px');}})();",
+              "(function(){var d=document.documentElement,s=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone;if(s){d.classList.add('ios-standalone');}d.style.setProperty('--app-height',Math.max(window.innerHeight,document.documentElement.clientHeight)+'px');})();",
           }}
         />
         <ViewportHeightSync />

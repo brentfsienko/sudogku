@@ -11,7 +11,11 @@ type VirtualKeyboardNav = Navigator & {
   virtualKeyboard?: { overlaysContent: boolean };
 };
 
-/** Sync viewport sizing; iOS home-screen uses full-bleed CSS instead of --app-height. */
+/**
+ * Sync --app-height to innerHeight, in Safari and the home-screen app alike
+ * (with the regular status bar both report the real usable height).
+ * `ios-standalone` only adds room under the nav for the home indicator.
+ */
 export function ViewportHeightSync() {
   useEffect(() => {
     const root = document.documentElement;
@@ -21,13 +25,7 @@ export function ViewportHeightSync() {
     let frozenHeight: string | null = null;
 
     function update() {
-      const standalone = isStandalonePwa();
-      root.classList.toggle("ios-standalone", standalone);
-      if (standalone) {
-        root.style.removeProperty("--app-height");
-        frozenHeight = null;
-        return;
-      }
+      root.classList.toggle("ios-standalone", isStandalonePwa());
       // Keep the shell still while the software keyboard is open so chat/input
       // don't drag the whole app up and down with visualViewport.
       if (isEditableFocused()) {

@@ -130,7 +130,10 @@ export const ROOT_METADATA: Metadata = {
   appleWebApp: {
     capable: true,
     title: SITE_NAME,
-    statusBarStyle: "black-translucent",
+    // "default", not "black-translucent": on current iPhones a home-screen
+    // app with the see-through status bar gets a dead strip under the app
+    // the height of the status bar that nothing can draw into.
+    statusBarStyle: "default",
   },
   formatDetection: {
     telephone: false,
