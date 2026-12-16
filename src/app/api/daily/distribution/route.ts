@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getPSTDate } from "@/lib/daily/puzzle";
+import { parseBoardSize } from "@/lib/sudoku/geometry";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const anonKey =
@@ -26,7 +27,7 @@ async function verifyAccessToken(token: string): Promise<string | null> {
  * daily_results is only readable per-user under RLS, so this reads with the
  * service key and returns aggregates only — never user ids or individual rows.
  *
- * GET /api/daily/distribution?date=YYYY-MM-DD&t=<my seconds>
+ * GET /api/daily/distribution?date=YYYY-MM-DD&t=<my seconds>&size=4|6|9
  * The caller's own result (when signed in) is left out, so `betterThan` is
  * the share of *other* players who were slower.
  */
@@ -40,6 +41,7 @@ export async function GET(request: Request) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date > getPSTDate()) {
     return NextResponse.json({ error: "Invalid date" }, { status: 400 });
   }
+  const size = parseBoardSize(params.get("size"));
   const mine = Number(params.get("t"));
   const hasMine = Number.isFinite(mine) && mine > 0;
 
@@ -49,6 +51,7 @@ export async function GET(request: Request) {
   const query = new URLSearchParams({
     select: "user_id,elapsed_seconds",
     puzzle_date: `eq.${date}`,
+    size: `eq.${size}`,
     solved: "eq.true",
     elapsed_seconds: "gt.0",
     limit: String(MAX_ROWS),
@@ -56,13 +59,21 @@ export async function GET(request: Request) {
 
   // Look up who's asking and read the times at the same time, then drop the
   // caller's own row in memory — one round trip instead of two in a row.
-  const [userId, res] = await Promise.all([
-    token ? verifyAccessToken(token) : Promise.resolve(null),
-    fetch(`${url}/rest/v1/daily_results?${query}`, {
+  const readTimes = (q: URLSearchParams) =>
+    fetch(`${url}/rest/v1/daily_results?${q}`, {
       headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` },
       cache: "no-store",
-    }),
+    });
+  const [userId, first] = await Promise.all([
+    token ? verifyAccessToken(token) : Promise.resolve(null),
+    readTimes(query),
   ]);
+  let res = first;
+  // Before the sizes migration there is no `size` column and every row is 9×9.
+  if (!res.ok && res.status === 400 && size === 9) {
+    query.delete("size");
+    res = await readTimes(query);
+  }
   if (!res.ok) {
     console.error("[daily/distribution] read failed", res.status, await res.text());
     return NextResponse.json({ error: "Read failed" }, { status: 502 });

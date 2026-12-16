@@ -13,7 +13,9 @@ import {
 } from "@/lib/game/activeSolo";
 import { createSnapshot, useLocalGame, type GameSnapshot } from "@/lib/game/store";
 import { generatePuzzle } from "@/lib/sudoku/generator";
-import { DIFFICULTIES, type Difficulty } from "@/lib/game/types";
+import { clampDifficulty, DIFFICULTIES, type Difficulty } from "@/lib/game/types";
+import { boardSizeOf } from "@/lib/game/engine";
+import { parseBoardSize, type BoardSize } from "@/lib/sudoku/geometry";
 import { getProfile } from "@/lib/profile";
 import {
   abandonSoloGame,
@@ -37,7 +39,11 @@ function resolveResumeId(resumeParam: string | null): string | null {
   return loadActiveSolo(resumeParam) ? resumeParam : null;
 }
 
-function initialState(playId: string, difficulty: Difficulty): GameSnapshot {
+function initialState(
+  playId: string,
+  difficulty: Difficulty,
+  size: BoardSize,
+): GameSnapshot {
   const saved = loadActiveSolo(playId);
   if (saved) {
     if (!isActiveSolo(saved.snapshot)) {
@@ -46,11 +52,11 @@ function initialState(playId: string, difficulty: Difficulty): GameSnapshot {
       return saved.snapshot;
     }
   }
-  const puzzle = generatePuzzle(difficulty);
+  const puzzle = generatePuzzle(clampDifficulty(difficulty, size), Math.random, size);
   return createSnapshot({
     puzzle: puzzle.puzzle,
     solution: puzzle.solution,
-    difficulty,
+    difficulty: puzzle.difficulty,
     mode: "single",
   });
 }
@@ -58,6 +64,7 @@ function initialState(playId: string, difficulty: Difficulty): GameSnapshot {
 function SoloGame({
   activeId,
   difficulty,
+  size,
   streak,
   savedBones,
   onExit,
@@ -66,6 +73,7 @@ function SoloGame({
 }: {
   activeId: string;
   difficulty: Difficulty;
+  size: BoardSize;
   streak: number;
   savedBones: number;
   onExit: () => void;
@@ -73,7 +81,7 @@ function SoloGame({
   onWalletSync: () => void;
 }) {
   useTrackRedditGameStart("solo");
-  const [snapshot] = useState(() => initialState(activeId, difficulty));
+  const [snapshot] = useState(() => initialState(activeId, difficulty, size));
   const [me] = useState(() => {
     const p = getProfile();
     return { name: p.username, dogId: p.dogId, role: "player-1" as const };
@@ -155,6 +163,7 @@ function SoloGame({
             won: solved,
             score,
             difficulty: snapshot.difficulty,
+            size: boardSizeOf(snapshot.puzzle),
             elapsedSeconds,
             mistakes,
             hintsUsed,
@@ -174,6 +183,7 @@ function PlayInner() {
   const params = useSearchParams();
   const resumeParam = params.get("resume");
   const difficulty = parseDifficulty(params.get("d"));
+  const size = parseBoardSize(params.get("s"));
   const [round, setRound] = useState(0);
   const [wallet, setWallet] = useState({ streak: 0, bones: 0 });
 
@@ -203,6 +213,7 @@ function PlayInner() {
       key={`${playId}-${round}`}
       activeId={playId}
       difficulty={difficulty}
+      size={size}
       streak={wallet.streak}
       savedBones={wallet.bones}
       onExit={() => router.push("/")}

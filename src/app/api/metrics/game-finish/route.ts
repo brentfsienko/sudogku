@@ -1,12 +1,15 @@
 import { NextResponse } from "next/server";
 import { track } from "@vercel/analytics/server";
 import { GAME_MODES, metricUserId } from "../shared";
+import { parseBoardSize } from "@/lib/sudoku/geometry";
 
 type Body = {
   userId?: string;
   mode?: string;
   solved?: boolean;
   difficulty?: string;
+  /** Board size: 4, 6 or 9 (missing from builds before sizes = 9). */
+  size?: number;
   elapsedSeconds?: number;
   mistakes?: number;
 };
@@ -31,6 +34,7 @@ export async function POST(request: Request) {
   const userId = await metricUserId(request, body.userId);
   const solved = Boolean(body.solved);
   const difficulty = String(body.difficulty ?? "unknown").slice(0, 32);
+  const size = parseBoardSize(body.size);
   const elapsedSeconds = Math.max(
     0,
     Math.floor(Number(body.elapsedSeconds) || 0),
@@ -43,6 +47,7 @@ export async function POST(request: Request) {
     mode,
     solved,
     difficulty,
+    size,
     elapsedSeconds,
     mistakes,
   };
@@ -55,6 +60,7 @@ export async function POST(request: Request) {
     await track("GameFinish", {
       userId,
       mode,
+      size,
     });
   } catch {
     // Ignore Analytics failures.

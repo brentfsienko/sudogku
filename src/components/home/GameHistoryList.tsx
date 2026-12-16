@@ -13,6 +13,7 @@ import { CrownIcon } from "@/components/icons";
 import { createGameInvite, lookupProfileByUsername } from "@/lib/friends/api";
 import { newRoomCode } from "@/lib/game/room";
 import { DIFFICULTY_LABELS, GAME_MODE_LABELS, type GameMode } from "@/lib/game/types";
+import { BOARD_SIZE_LABELS } from "@/lib/sudoku/geometry";
 import { formatDurationExact } from "@/lib/stats/progress";
 import { boardSharePercents } from "@/lib/stats/boardShare";
 import { COOP_ACCENT, VERSUS_ACCENT } from "@/lib/stats/multi";
@@ -221,7 +222,7 @@ function MultiplayerHistoryRow({
         <div className="mb-1.5 flex items-center gap-1.5">
           <RowTags log={log} />
           <span className="truncate text-[10px] font-semibold text-[var(--muted)]">
-            {DIFFICULTY_LABELS[log.difficulty]} · {outcomeText(log)}{log.seconds != null ? ` · ${formatDurationExact(log.seconds)}` : ""}
+            {log.size ? `${BOARD_SIZE_LABELS[log.size]} ` : ""}{DIFFICULTY_LABELS[log.difficulty]} · {outcomeText(log)}{log.seconds != null ? ` · ${formatDurationExact(log.seconds)}` : ""}
           </span>
         </div>
         {/* Players row */}
@@ -282,7 +283,7 @@ function SoloHistoryRow({
         <div className="mb-1.5 flex items-center gap-1.5">
           <RowTags log={log} />
           <span className="truncate text-[10px] font-semibold text-[var(--muted)]">
-            {DIFFICULTY_LABELS[log.difficulty]} · {outcomeText(log)}{log.seconds != null ? ` · ${formatDurationExact(log.seconds)}` : ""}
+            {log.size ? `${BOARD_SIZE_LABELS[log.size]} ` : ""}{DIFFICULTY_LABELS[log.difficulty]} · {outcomeText(log)}{log.seconds != null ? ` · ${formatDurationExact(log.seconds)}` : ""}
           </span>
         </div>
         {/* Player row */}
@@ -366,7 +367,7 @@ export function GameHistoryList({
 
   async function handlePlayAgain(log: GameLog) {
     if (log.mode === "solo") {
-      router.push(`/play?d=${log.difficulty}`);
+      router.push(`/play?d=${log.difficulty}${log.size ? `&s=${log.size}` : ""}`);
       return;
     }
     const key = `${log.t}`;

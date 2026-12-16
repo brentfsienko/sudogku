@@ -1,7 +1,7 @@
-import type { Difficulty } from "@/lib/game/types";
 import type { GeneratedPuzzle } from "@/lib/sudoku/types";
-import { generatePuzzle } from "@/lib/sudoku/generator";
+import type { BoardSize } from "@/lib/sudoku/geometry";
 import { isSoloFinished } from "@/lib/game/finishedSolo";
+import { generateDailyPuzzle } from "./seed";
 
 /**
  * Returns the current PST/PDT calendar date as "YYYY-MM-DD".
@@ -19,62 +19,40 @@ export function getPSTDate(): string {
   return `${get("year")}-${get("month")}-${get("day")}`;
 }
 
+export { DAILY_SIZES, dayDifficulty } from "./seed";
+
 /**
- * Maps day-of-week to difficulty.
- * Mon=easy, Tue=easy, Wed=medium, Thu=medium, Fri=hard, Sat=hard, Sun=hard.
- * Max difficulty is "hard" (no expert/master for daily).
+ * Deterministically generates the daily puzzle for a given PST date and size.
+ * Same date and size always yield the same puzzle for all users.
  */
-export function dayDifficulty(dateStr: string): Difficulty {
-  // dateStr: "YYYY-MM-DD"
-  const date = new Date(`${dateStr}T12:00:00-08:00`); // noon PST to avoid DST edge cases
-  const dow = date.getDay(); // 0=Sun, 1=Mon, ..., 6=Sat
-  // Sun=0 -> hard, Mon=1 -> easy, Tue=2 -> easy, Wed=3 -> medium, Thu=4 -> medium, Fri=5 -> hard, Sat=6 -> hard
-  if (dow === 1 || dow === 2) return "easy";
-  if (dow === 3 || dow === 4) return "medium";
-  return "hard";
-}
-
-/** Seeded PRNG (mulberry32). Returns a function that returns values in [0, 1). */
-function mulberry32(seed: number): () => number {
-  return function () {
-    seed |= 0;
-    seed = (seed + 0x6d2b79f5) | 0;
-    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-/** Converts a date string "YYYY-MM-DD" to a numeric seed. */
-function dateToSeed(dateStr: string): number {
-  return dateStr
-    .split("")
-    .filter((c) => c !== "-")
-    .reduce((acc, c) => acc * 31 + c.charCodeAt(0), 0);
+export function getDailyPuzzle(
+  dateStr?: string,
+  size: BoardSize = 9,
+): GeneratedPuzzle {
+  return generateDailyPuzzle(dateStr ?? getPSTDate(), size);
 }
 
 /**
- * Deterministically generates the daily puzzle for a given PST date.
- * Same date always yields the same puzzle for all users.
+ * The active solo ID for a date's daily: `daily-YYYY-MM-DD` for the 9×9 (as
+ * before sizes), `daily-YYYY-MM-DD-s4` / `-s6` for the smaller boards.
  */
-export function getDailyPuzzle(dateStr?: string): GeneratedPuzzle {
+export function getDailyActiveId(dateStr?: string, size: BoardSize = 9): string {
   const date = dateStr ?? getPSTDate();
-  const difficulty = dayDifficulty(date);
-  const seed = dateToSeed(date);
-  const rng = mulberry32(seed);
-  return generatePuzzle(difficulty, rng);
+  return size === 9 ? `daily-${date}` : `daily-${date}-s${size}`;
 }
 
-/** The active solo ID used for the daily game on a given date. */
-export function getDailyActiveId(dateStr?: string): string {
-  return `daily-${dateStr ?? getPSTDate()}`;
+/** Date and size from a daily active id, or null if it isn't one. */
+export function parseDailyActiveId(
+  activeId: string,
+): { dateStr: string; size: BoardSize } | null {
+  const m = /^daily-(\d{4}-\d{2}-\d{2})(?:-s([46]))?$/.exec(activeId);
+  if (!m) return null;
+  return { dateStr: m[1], size: m[2] ? (Number(m[2]) as BoardSize) : 9 };
 }
 
 /** Parse "YYYY-MM-DD" from a `daily-YYYY-MM-DD` active id, or null. */
 export function dailyDateFromActiveId(activeId: string): string | null {
-  if (!activeId.startsWith("daily-")) return null;
-  const dateStr = activeId.slice("daily-".length);
-  return /^\d{4}-\d{2}-\d{2}$/.test(dateStr) ? dateStr : null;
+  return parseDailyActiveId(activeId)?.dateStr ?? null;
 }
 
 /**
@@ -89,7 +67,7 @@ export function isStaleDailyActiveId(
   return dateStr != null && dateStr < today;
 }
 
-/** Returns true if today's daily puzzle has already been completed. */
-export function isTodayComplete(): boolean {
-  return isSoloFinished(getDailyActiveId());
+/** Returns true if today's daily puzzle of this size has already been completed. */
+export function isTodayComplete(size: BoardSize = 9): boolean {
+  return isSoloFinished(getDailyActiveId(undefined, size));
 }

@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import type { DailyLeaderboardEntry } from "@/lib/daily/api";
 import { dayDifficulty } from "@/lib/daily/puzzle";
+import { BOARD_SIZE_LABELS, type BoardSize } from "@/lib/sudoku/geometry";
 import { DailyTimeCurve } from "@/components/board/DailyTimeCurve";
 import { DIFFICULTY_LABELS } from "@/lib/game/types";
 import { mistakePenaltySeconds } from "@/lib/game/engine";
@@ -12,6 +13,8 @@ import { formatDurationExact } from "@/lib/stats/progress";
 type Props = {
   entry: DailyLeaderboardEntry;
   dateStr: string;
+  /** Board size of this daily (defaults to 9×9). */
+  size?: BoardSize;
   /** 0-based place among solvers on this leaderboard; null if not solved. */
   rank: number | null;
   /** How many solved on this leaderboard (you + friends). */
@@ -44,7 +47,14 @@ function Row({ label, value }: { label: string; value: string }) {
 }
 
 /** Your stats for one daily puzzle, opened from your leaderboard row. */
-export function DailyResultSheet({ entry, dateStr, rank, solvedCount, onClose }: Props) {
+export function DailyResultSheet({
+  entry,
+  dateStr,
+  size = 9,
+  rank,
+  solvedCount,
+  onClose,
+}: Props) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
@@ -72,7 +82,8 @@ export function DailyResultSheet({ entry, dateStr, rank, solvedCount, onClose }:
             Your daily
           </h2>
           <p className="text-sm text-[var(--muted)]">
-            {longDate(dateStr)} · {DIFFICULTY_LABELS[dayDifficulty(dateStr)]}
+            {longDate(dateStr)} · {BOARD_SIZE_LABELS[size]}{" "}
+            {DIFFICULTY_LABELS[dayDifficulty(dateStr, size)]}
           </p>
         </div>
 
@@ -89,7 +100,7 @@ export function DailyResultSheet({ entry, dateStr, rank, solvedCount, onClose }:
         </div>
 
         {entry.solved && entry.elapsedSeconds > 0 && (
-          <DailyTimeCurve dateStr={dateStr} mySeconds={entry.elapsedSeconds} />
+          <DailyTimeCurve dateStr={dateStr} mySeconds={entry.elapsedSeconds} size={size} />
         )}
 
         <button

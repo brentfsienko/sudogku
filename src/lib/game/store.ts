@@ -11,6 +11,7 @@ import type {
 import {
   BoardCells,
   MAX_HINTS,
+  boardSizeOf,
   MAX_MISTAKES,
   isGiven,
   isSolved,
@@ -153,7 +154,7 @@ function reducer(state: State, action: Action): State {
       let updatedCells: BoardCells = { ...s.cells, [index]: entry };
       // Only clear matching notes in the same row/col/box when the fill is correct.
       if (correct) {
-        updatedCells = stripNoteFromPeers(updatedCells, index, digit);
+        updatedCells = stripNoteFromPeers(updatedCells, index, digit, boardSizeOf(s.puzzle));
       }
 
       let next: GameSnapshot = {
@@ -192,7 +193,12 @@ function reducer(state: State, action: Action): State {
       };
       let next: GameSnapshot = {
         ...s,
-        cells: stripNoteFromPeers({ ...s.cells, [target]: entry }, target, digit),
+        cells: stripNoteFromPeers(
+          { ...s.cells, [target]: entry },
+          target,
+          digit,
+          boardSizeOf(s.puzzle),
+        ),
         hintsUsed: s.hintsUsed + 1,
       };
       next = checkFinished(next);

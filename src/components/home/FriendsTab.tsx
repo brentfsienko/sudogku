@@ -16,7 +16,7 @@ import { AddFriendSheet } from "@/components/home/AddFriendSheet";
 import { TabScreenHeader } from "@/components/home/TabScreenHeader";
 import { DailyLeaderboard } from "@/components/home/DailyLeaderboard";
 import { getPSTDate } from "@/lib/daily/puzzle";
-import { useDailyCompletion } from "@/lib/daily/useDailyCompletion";
+import { useDailySizesCompletion } from "@/lib/daily/useDailySizes";
 import { ChevronRightIcon, SearchIcon, UserPlusIcon } from "@/components/icons";
 import type { DogId } from "@/lib/theme/dogs";
 import { GAME_MODE_LABELS } from "@/lib/game/types";
@@ -67,7 +67,7 @@ export function FriendsTab({ userData, onSignIn, initialSubTab, onlineIds = new 
   const [msg, setMsg] = useState<string | null>(null);
   const [inviteFriend, setInviteFriend] = useState<PublicProfile | null>(null);
   const [addFriendOpen, setAddFriendOpen] = useState(false);
-  const { complete: dailyDone } = useDailyCompletion(getPSTDate());
+  const { allComplete: dailyDone } = useDailySizesCompletion(getPSTDate());
 
   if (!userData.authConfigured) {
     return (

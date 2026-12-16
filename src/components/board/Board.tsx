@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import type { GameSnapshot } from "@/lib/game/store";
 import type { PeerCursor } from "@/lib/game/types";
+import { geometryFor } from "@/lib/sudoku/geometry";
 import {
   isGiven,
   relatedCells,
@@ -32,11 +33,12 @@ export function Board({
   onSelect,
 }: Props) {
   const { puzzle, solution, cells } = snapshot;
+  const geo = geometryFor(puzzle);
 
   const relatedSet = useMemo(() => {
     if (selectedCell == null) return new Set<number>();
-    return new Set(relatedCells(selectedCell));
-  }, [selectedCell]);
+    return new Set(relatedCells(selectedCell, geo.n));
+  }, [selectedCell, geo.n]);
 
   const selectedValue =
     selectedCell != null ? valueAt(puzzle, cells, selectedCell) : null;
@@ -52,7 +54,7 @@ export function Board({
   }, [peers]);
 
   const views: CellView[] = useMemo(() => {
-    return Array.from({ length: 81 }, (_, index) => {
+    return Array.from({ length: geo.cells }, (_, index) => {
       const given = isGiven(puzzle, index);
       const value = valueAt(puzzle, cells, index);
       const entry = cells[index];
@@ -68,6 +70,9 @@ export function Board({
 
       return {
         index,
+        n: geo.n,
+        boxRows: geo.boxRows,
+        boxCols: geo.boxCols,
         value,
         given,
         notes: entry?.notes ?? [],
@@ -86,6 +91,7 @@ export function Board({
       } satisfies CellView;
     });
   }, [
+    geo,
     puzzle,
     solution,
     cells,
@@ -103,7 +109,13 @@ export function Board({
       className="box-border flex h-full w-full flex-col bg-white p-1.5 shadow-[0_4px_0_0_rgba(43,33,25,0.3)]"
       style={{ willChange: "transform" }}
     >
-      <div className="grid min-h-0 min-w-0 flex-1 grid-cols-9 grid-rows-9 overflow-hidden border-[3px] border-[var(--foreground)]">
+      <div
+        className="grid min-h-0 min-w-0 flex-1 overflow-hidden border-[3px] border-[var(--foreground)]"
+        style={{
+          gridTemplateColumns: `repeat(${geo.n}, minmax(0, 1fr))`,
+          gridTemplateRows: `repeat(${geo.n}, minmax(0, 1fr))`,
+        }}
+      >
         {views.map((cell) => (
           <Cell key={cell.index} cell={cell} onSelect={onSelect} />
         ))}

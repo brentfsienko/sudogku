@@ -1,16 +1,18 @@
 import type { Difficulty } from "@/lib/game/types";
+import type { BoardSize } from "./geometry";
 
-/** 81-length array, 0 = empty, 1-9 = filled. */
+/** n*n array (16 / 36 / 81), 0 = empty, 1-n = filled. */
 export type Grid = number[];
 
-/** Compact 81-char string form ("0" or ".") used over the wire. */
+/** Compact n*n-char string form ("0" or ".") used over the wire. */
 export type GridString = string;
 
 export type GeneratedPuzzle = {
   difficulty: Difficulty;
-  /** 81-char puzzle string with "." for blanks. */
+  size: BoardSize;
+  /** n*n-char puzzle string with "." for blanks. */
   puzzle: GridString;
-  /** 81-char fully solved string. */
+  /** n*n-char fully solved string. */
   solution: GridString;
   /** Number of pre-filled clues. */
   clues: number;

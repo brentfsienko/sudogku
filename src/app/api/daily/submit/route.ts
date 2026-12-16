@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
-import { dayDifficulty, getPSTDate } from "@/lib/daily/puzzle";
-import { generatePuzzle } from "@/lib/sudoku/generator";
+import { getPSTDate } from "@/lib/daily/puzzle";
+import { generateDailyPuzzle } from "@/lib/daily/seed";
+import { parseBoardSize, type BoardSize } from "@/lib/sudoku/geometry";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const anonKey =
@@ -15,31 +16,23 @@ type Body = {
   elapsedSeconds?: number;
   mistakes?: number;
   solved?: boolean;
-  /** 81-char board of digits 1-9 (0 or '.' for empty). Required when solved. */
+  /** Board size: 4, 6 or 9 (missing = 9, as sent by builds before sizes). */
+  size?: number;
+  /** size²-char board of digits 1-size (0 or '.' for empty). Required when solved. */
   board?: string;
 };
 
-/** Same seed path as client getDailyPuzzle — kept local to avoid client-module imports. */
-function dailySolution(dateStr: string): string {
-  const seed = dateStr
-    .split("")
-    .filter((c) => c !== "-")
-    .reduce((acc, c) => acc * 31 + c.charCodeAt(0), 0);
-  let s = seed | 0;
-  const rng = () => {
-    s = (s + 0x6d2b79f5) | 0;
-    let t = Math.imul(s ^ (s >>> 15), 1 | s);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-  return generatePuzzle(dayDifficulty(dateStr), rng).solution;
+/** Same seed path as the client's getDailyPuzzle (shared in lib/daily/seed). */
+function dailySolution(dateStr: string, size: BoardSize): string {
+  return generateDailyPuzzle(dateStr, size).solution;
 }
 
-function normalizeBoard(raw: string): string | null {
-  if (raw.length !== 81) return null;
+function normalizeBoard(raw: string, size: BoardSize): string | null {
+  if (raw.length !== size * size) return null;
+  const max = String(size);
   let out = "";
   for (const ch of raw) {
-    if (ch >= "1" && ch <= "9") out += ch;
+    if (ch >= "1" && ch <= max) out += ch;
     else if (ch === "0" || ch === "." || ch === " ") out += "0";
     else return null;
   }
@@ -70,6 +63,7 @@ async function verifyAccessToken(
 async function upsertDailyResult(args: {
   userId: string;
   dateStr: string;
+  size: BoardSize;
   elapsedSeconds: number;
   mistakes: number;
   solved: boolean;
@@ -88,10 +82,22 @@ async function upsertDailyResult(args: {
     "Content-Type": "application/json",
   };
 
-  const existingRes = await fetch(
-    `${url}/rest/v1/daily_results?user_id=eq.${encodeURIComponent(args.userId)}&puzzle_date=eq.${encodeURIComponent(args.dateStr)}&select=elapsed_seconds,solved`,
-    { headers, cache: "no-store" },
-  );
+  const existingUrl = (withSize: boolean) =>
+    `${url}/rest/v1/daily_results?user_id=eq.${encodeURIComponent(args.userId)}&puzzle_date=eq.${encodeURIComponent(args.dateStr)}${withSize ? `&size=eq.${args.size}` : ""}&select=elapsed_seconds,solved`;
+  let existingRes = await fetch(existingUrl(true), { headers, cache: "no-store" });
+  // Before the sizes migration (no `size` column) every row is a 9×9.
+  let sizeColumn = true;
+  if (!existingRes.ok && existingRes.status === 400) {
+    const text = await existingRes.text();
+    if (!/size/i.test(text)) {
+      return { ok: false, error: text || `Read failed (${existingRes.status})` };
+    }
+    if (args.size !== 9) {
+      return { ok: false, error: "Daily sizes need the daily_sizes.sql migration" };
+    }
+    sizeColumn = false;
+    existingRes = await fetch(existingUrl(false), { headers, cache: "no-store" });
+  }
   if (!existingRes.ok) {
     const text = await existingRes.text();
     return { ok: false, error: text || `Read failed (${existingRes.status})` };
@@ -123,6 +129,7 @@ async function upsertDailyResult(args: {
     body: JSON.stringify({
       user_id: args.userId,
       puzzle_date: args.dateStr,
+      ...(sizeColumn ? { size: args.size } : null),
       elapsed_seconds: elapsed,
       mistakes,
       solved: args.solved,
@@ -171,16 +178,17 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid date" }, { status: 400 });
   }
 
+  const size = parseBoardSize(body.size);
   const solved = Boolean(body.solved);
   const elapsedSeconds = Math.max(0, Math.floor(Number(body.elapsedSeconds) || 0));
   const mistakes = Math.max(0, Math.floor(Number(body.mistakes) || 0));
 
   if (solved) {
-    const board = normalizeBoard(String(body.board ?? ""));
+    const board = normalizeBoard(String(body.board ?? ""), size);
     if (!board) {
       return NextResponse.json({ error: "Invalid board" }, { status: 400 });
     }
-    if (board !== dailySolution(dateStr)) {
+    if (board !== dailySolution(dateStr, size)) {
       return NextResponse.json({ error: "Board incorrect" }, { status: 400 });
     }
   }
@@ -206,6 +214,7 @@ export async function POST(request: Request) {
   const written = await upsertDailyResult({
     userId: user.id,
     dateStr,
+    size,
     elapsedSeconds,
     mistakes,
     solved,
@@ -214,6 +223,7 @@ export async function POST(request: Request) {
   if (!written.ok) {
     console.error("[daily/submit] upsert error:", written.error, {
       dateStr,
+      size,
       elapsedSeconds,
       mistakes,
       solved,

@@ -16,6 +16,7 @@ import { abandonSoloGame, loadUserData, STATS_UPDATED_EVENT } from "@/lib/stats/
 import { formatGameClock } from "@/lib/game/format";
 import { elapsedSeconds, type GameSnapshot } from "@/lib/game/store";
 import { DIFFICULTY_LABELS } from "@/lib/game/types";
+import { BOARD_SIZE_LABELS, sizeOfPuzzle } from "@/lib/sudoku/geometry";
 import type { Profile } from "@/lib/stats/types";
 import { dogIdForUsername } from "@/lib/theme/dogs";
 
@@ -175,7 +176,8 @@ function ActiveSoloRow({
             <ModeBadge daily={daily} />
           </div>
           <span className="text-[10px] font-semibold text-[var(--muted)]">
-            {paused ? "Paused" : "In progress"} · {DIFFICULTY_LABELS[snapshot.difficulty]}
+            {paused ? "Paused" : "In progress"} · {BOARD_SIZE_LABELS[sizeOfPuzzle(snapshot.puzzle)]}{" "}
+            {DIFFICULTY_LABELS[snapshot.difficulty]}
           </span>
         </div>
         <span className="shrink-0 text-[10px] font-semibold leading-none text-[var(--muted)]">
@@ -257,7 +259,7 @@ export function ActiveSoloGames({ profile, userEmail }: Props) {
               onOpen={() =>
                 router.push(
                   daily
-                    ? "/play/daily"
+                    ? `/play/daily?s=${sizeOfPuzzle(item.snapshot.puzzle)}`
                     : `/play?resume=${encodeURIComponent(item.id)}`,
                 )
               }

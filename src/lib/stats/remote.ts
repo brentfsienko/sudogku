@@ -87,7 +87,8 @@ async function fetchDailyPlayDays(userId: string): Promise<string[]> {
     if (error) console.warn("[stats] daily days fetch failed:", error.message);
     return [];
   }
-  return data.map((row) => String(row.puzzle_date));
+  // One row per size played, so a day can appear up to three times.
+  return [...new Set(data.map((row) => String(row.puzzle_date)))];
 }
 
 /** Reads the signed-in user's saved data row, or null if none / fetch failed. */

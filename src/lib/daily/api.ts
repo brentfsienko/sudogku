@@ -4,6 +4,7 @@ import { getSupabase } from "@/lib/supabase/client";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getDailyPuzzle, getPSTDate } from "@/lib/daily/puzzle";
 import { loadDailyResultLocal } from "@/lib/daily/local";
+import type { BoardSize } from "@/lib/sudoku/geometry";
 
 export type DailyLeaderboardEntry = {
   userId: string;
@@ -30,6 +31,15 @@ function isMissingSolvedColumn(
   );
 }
 
+/** True when daily_results has no `size` column yet (migration not run). */
+function isMissingSizeColumn(
+  error: { message?: string; code?: string } | null,
+): boolean {
+  if (!error) return false;
+  const msg = (error.message ?? "").toLowerCase();
+  return msg.includes("size") && (error.code === "42703" || msg.includes("does not exist"));
+}
+
 function mapRow(row: Record<string, unknown>): DailyLeaderboardEntry {
   return {
     userId: row.user_id as string,
@@ -44,12 +54,24 @@ async function selectDailyRows(
   sb: SupabaseClient,
   dateStr: string,
   userIds: string[],
+  size: BoardSize,
 ) {
-  const withSolved = await sb
+  let withSolved = await sb
     .from("daily_results")
     .select(SELECT_WITH_SOLVED)
     .eq("puzzle_date", dateStr)
+    .eq("size", size)
     .in("user_id", userIds);
+
+  // Before the sizes migration every row is a 9×9; small boards have none.
+  if (withSolved.error && isMissingSizeColumn(withSolved.error)) {
+    if (size !== 9) return { data: [], error: null, usedSolvedColumn: true };
+    withSolved = await sb
+      .from("daily_results")
+      .select(SELECT_WITH_SOLVED)
+      .eq("puzzle_date", dateStr)
+      .in("user_id", userIds);
+  }
 
   if (!withSolved.error) {
     return { data: withSolved.data, error: null, usedSolvedColumn: true };
@@ -80,6 +102,7 @@ async function selectDailyRows(
  */
 export async function fetchMyDailyResult(
   dateStr: string,
+  size: BoardSize = 9,
 ): Promise<DailyLeaderboardEntry | null> {
   const sb = getSupabase();
   if (!sb) return null;
@@ -94,7 +117,19 @@ export async function fetchMyDailyResult(
     .select(SELECT_WITH_SOLVED)
     .eq("user_id", session.user.id)
     .eq("puzzle_date", dateStr)
+    .eq("size", size)
     .maybeSingle();
+
+  // Before the sizes migration every row is a 9×9; small boards have none.
+  if (error && isMissingSizeColumn(error)) {
+    if (size !== 9) return null;
+    ({ data, error } = await sb
+      .from("daily_results")
+      .select(SELECT_WITH_SOLVED)
+      .eq("user_id", session.user.id)
+      .eq("puzzle_date", dateStr)
+      .maybeSingle());
+  }
 
   if (error && isMissingSolvedColumn(error)) {
     ({ data, error } = await sb
@@ -111,7 +146,7 @@ export async function fetchMyDailyResult(
 
 /**
  * Submits a daily result via the server verify endpoint.
- * When solved, `board` must be the full 81-char solution grid.
+ * When solved, `board` must be the full solution grid (size² chars).
  */
 export async function submitDailyResult(
   dateStr: string,
@@ -119,6 +154,7 @@ export async function submitDailyResult(
   mistakes: number,
   solved: boolean,
   board?: string,
+  size: BoardSize = 9,
 ): Promise<DailySubmitResult> {
   const sb = getSupabase();
   if (!sb) return { ok: false, error: "Not configured" };
@@ -133,6 +169,7 @@ export async function submitDailyResult(
     elapsedSeconds,
     mistakes,
     solved,
+    size,
     board: solved ? board : undefined,
   };
 
@@ -178,20 +215,22 @@ export async function submitDailyResult(
  */
 export async function ensureDailyResultSynced(
   dateStr: string,
+  size: BoardSize = 9,
 ): Promise<{ ok: boolean; error?: string }> {
-  const remote = await fetchMyDailyResult(dateStr);
+  const remote = await fetchMyDailyResult(dateStr, size);
   if (remote) return { ok: true };
 
-  const local = loadDailyResultLocal(dateStr);
+  const local = loadDailyResultLocal(dateStr, size);
   if (!local) return { ok: false, error: "No local result to sync" };
 
-  const board = local.solved ? getDailyPuzzle(dateStr).solution : undefined;
+  const board = local.solved ? getDailyPuzzle(dateStr, size).solution : undefined;
   return submitDailyResult(
     dateStr,
     local.elapsedSeconds,
     0,
     local.solved,
     board,
+    size,
   );
 }
 
@@ -203,6 +242,7 @@ export async function fetchLeaderboard(
   dateStr: string,
   friendIds: string[],
   myId: string,
+  size: BoardSize = 9,
 ): Promise<DailyLeaderboardEntry[]> {
   const sb = getSupabase();
   if (!sb) return [];
@@ -210,7 +250,7 @@ export async function fetchLeaderboard(
   const userIds = [...new Set([myId, ...friendIds].filter(Boolean))];
   if (userIds.length === 0) return [];
 
-  const result = await selectDailyRows(sb, dateStr, userIds);
+  const result = await selectDailyRows(sb, dateStr, userIds, size);
   if (result.error || !result.data) return [];
 
   const entries: DailyLeaderboardEntry[] = result.data.map((row) =>
@@ -247,8 +287,8 @@ const distributionCache = new Map<string, DistributionCacheEntry>();
 /** Today's numbers move as people finish; past days don't. */
 const TODAY_TTL_MS = 60_000;
 
-function distributionKey(dateStr: string, mySeconds: number) {
-  return `${dateStr}:${Math.round(mySeconds)}`;
+function distributionKey(dateStr: string, mySeconds: number, size: BoardSize) {
+  return `${dateStr}:${size}:${Math.round(mySeconds)}`;
 }
 
 function isFresh(entry: DistributionCacheEntry, dateStr: string) {
@@ -259,8 +299,9 @@ function isFresh(entry: DistributionCacheEntry, dateStr: string) {
 export function peekDailyDistribution(
   dateStr: string,
   mySeconds: number,
+  size: BoardSize = 9,
 ): DailyDistribution | undefined {
-  const entry = distributionCache.get(distributionKey(dateStr, mySeconds));
+  const entry = distributionCache.get(distributionKey(dateStr, mySeconds, size));
   if (!entry || !isFresh(entry, dateStr)) return undefined;
   return entry.value ?? undefined;
 }
@@ -273,14 +314,15 @@ export function peekDailyDistribution(
 export function fetchDailyDistribution(
   dateStr: string,
   mySeconds: number,
+  size: BoardSize = 9,
 ): Promise<DailyDistribution | null> {
-  const key = distributionKey(dateStr, mySeconds);
+  const key = distributionKey(dateStr, mySeconds, size);
   const cached = distributionCache.get(key);
   if (cached && isFresh(cached, dateStr)) return cached.promise;
 
   const entry: DistributionCacheEntry = {
     at: Date.now(),
-    promise: requestDailyDistribution(dateStr, mySeconds),
+    promise: requestDailyDistribution(dateStr, mySeconds, size),
   };
   distributionCache.set(key, entry);
   void entry.promise.then((value) => {
@@ -292,13 +334,18 @@ export function fetchDailyDistribution(
 }
 
 /** Warm the cache ahead of time (e.g. when the leaderboard shows your row). */
-export function prefetchDailyDistribution(dateStr: string, mySeconds: number) {
-  if (mySeconds > 0) void fetchDailyDistribution(dateStr, mySeconds);
+export function prefetchDailyDistribution(
+  dateStr: string,
+  mySeconds: number,
+  size: BoardSize = 9,
+) {
+  if (mySeconds > 0) void fetchDailyDistribution(dateStr, mySeconds, size);
 }
 
 async function requestDailyDistribution(
   dateStr: string,
   mySeconds: number,
+  size: BoardSize,
 ): Promise<DailyDistribution | null> {
   try {
     const session = (await getSupabase()?.auth.getSession())?.data.session;
@@ -309,6 +356,7 @@ async function requestDailyDistribution(
     const qs = new URLSearchParams({
       date: dateStr,
       t: String(Math.round(mySeconds)),
+      size: String(size),
     });
     const res = await fetch(`/api/daily/distribution?${qs}`, {
       headers,

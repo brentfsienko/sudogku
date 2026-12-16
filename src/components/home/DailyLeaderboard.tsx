@@ -7,7 +7,8 @@ import {
   prefetchDailyDistribution,
   type DailyLeaderboardEntry,
 } from "@/lib/daily/api";
-import { getPSTDate } from "@/lib/daily/puzzle";
+import { DAILY_SIZES, getPSTDate } from "@/lib/daily/puzzle";
+import { BOARD_SIZE_LABELS, type BoardSize } from "@/lib/sudoku/geometry";
 import { loadDailyResultLocal } from "@/lib/daily/local";
 import { formatDurationExact } from "@/lib/stats/progress";
 import { ChevronLeftIcon, ChevronRightIcon, XIcon } from "@/components/icons";
@@ -22,6 +23,8 @@ type Props = {
   friends: Friend[];
   myId: string;
   initialDate?: string;
+  /** Board size shown first (defaults to 9×9). */
+  initialSize?: BoardSize;
 };
 
 function formatDate(dateStr: string): string {
@@ -121,9 +124,43 @@ function LeaderboardRow({
   );
 }
 
-export function DailyLeaderboard({ friends, myId, initialDate }: Props) {
+/** Size filter for the daily board: 4×4 / 6×6 / 9×9. */
+function SizeFilter({
+  value,
+  onChange,
+}: {
+  value: BoardSize;
+  onChange: (size: BoardSize) => void;
+}) {
+  return (
+    <div className="flex gap-2" role="tablist" aria-label="Puzzle size">
+      {DAILY_SIZES.map((size) => {
+        const active = size === value;
+        return (
+          <button
+            key={size}
+            type="button"
+            role="tab"
+            aria-selected={active}
+            onClick={() => onChange(size)}
+            className={`font-pixel flex-1 rounded-md border-2 py-2 text-xs tracking-tighter transition active:scale-[0.98] ${
+              active
+                ? "border-[var(--primary)] bg-[var(--primary-soft)] text-[var(--foreground)]"
+                : "border-[var(--border)] bg-white text-[var(--muted)]"
+            }`}
+          >
+            {BOARD_SIZE_LABELS[size]}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+export function DailyLeaderboard({ friends, myId, initialDate, initialSize }: Props) {
   const today = getPSTDate();
   const [viewingDate, setViewingDate] = useState(initialDate ?? today);
+  const [size, setSize] = useState<BoardSize>(initialSize ?? 9);
   const [entries, setEntries] = useState<DailyLeaderboardEntry[]>([]);
   const [profiles, setProfiles] = useState<Map<string, PublicProfile>>(new Map());
   const [loading, setLoading] = useState(true);
@@ -145,8 +182,8 @@ export function DailyLeaderboard({ friends, myId, initialDate }: Props) {
     void (async () => {
       // Recover local completions that never made it to daily_results.
       if (viewingDate === today) {
-        const synced = await ensureDailyResultSynced(viewingDate);
-        const local = loadDailyResultLocal(viewingDate);
+        const synced = await ensureDailyResultSynced(viewingDate, size);
+        const local = loadDailyResultLocal(viewingDate, size);
         if (!cancelled && local && !synced.ok) {
           setSyncHint(synced.error ?? "Couldn't sync your score. Tap retry.");
         }
@@ -154,7 +191,7 @@ export function DailyLeaderboard({ friends, myId, initialDate }: Props) {
       if (cancelled) return;
 
       const [results, myProfile, ...friendProfiles] = await Promise.all([
-        fetchLeaderboard(viewingDate, friendIds, myId),
+        fetchLeaderboard(viewingDate, friendIds, myId, size),
         fetchMyPublicProfile(myId),
         ...friends.map((f) => fetchMyPublicProfile(f.userId)),
       ]);
@@ -169,7 +206,9 @@ export function DailyLeaderboard({ friends, myId, initialDate }: Props) {
 
       // Preload your time curve so tapping your row opens it instantly.
       const mine = results.find((e) => e.userId === myId);
-      if (mine?.solved) prefetchDailyDistribution(viewingDate, mine.elapsedSeconds);
+      if (mine?.solved) {
+        prefetchDailyDistribution(viewingDate, mine.elapsedSeconds, size);
+      }
 
       setEntries(results);
       setProfiles(profileMap);
@@ -180,7 +219,7 @@ export function DailyLeaderboard({ friends, myId, initialDate }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [viewingDate, myId, friendIds.join(","), reloadToken, today]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [viewingDate, size, myId, friendIds.join(","), reloadToken, today]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const refresh = () => {
@@ -207,7 +246,7 @@ export function DailyLeaderboard({ friends, myId, initialDate }: Props) {
     !loading &&
     viewingDate === today &&
     !entries.some((e) => e.userId === myId) &&
-    loadDailyResultLocal(viewingDate) != null;
+    loadDailyResultLocal(viewingDate, size) != null;
 
   return (
     <div className="flex flex-col gap-3">
@@ -240,6 +279,8 @@ export function DailyLeaderboard({ friends, myId, initialDate }: Props) {
         </button>
       </div>
 
+      <SizeFilter value={size} onChange={setSize} />
+
       {(syncHint || missingMine) && (
         <button
           type="button"
@@ -264,7 +305,10 @@ export function DailyLeaderboard({ friends, myId, initialDate }: Props) {
         ) : entries.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-1 py-10">
             <p className="text-sm font-semibold text-[var(--muted)]">No results yet</p>
-            <p className="text-xs text-[var(--muted)]">Be the first to complete today's puzzle!</p>
+            <p className="text-xs text-[var(--muted)]">
+              Be the first to complete {viewingDate === today ? "today's" : "this"}{" "}
+              {BOARD_SIZE_LABELS[size]} puzzle!
+            </p>
           </div>
         ) : (
           <ul>
@@ -310,6 +354,7 @@ export function DailyLeaderboard({ friends, myId, initialDate }: Props) {
         <DailyResultSheet
           entry={myEntry}
           dateStr={viewingDate}
+          size={size}
           rank={myRankIdx >= 0 ? myRankIdx : null}
           solvedCount={solvedEntries.length}
           onClose={() => setStatsOpen(false)}

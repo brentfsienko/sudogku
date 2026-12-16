@@ -11,7 +11,8 @@ import { PlayerBadge } from "@/components/PlayerBadge";
 import { StreakBonePill } from "@/components/home/StreakBonePill";
 import { countCollectedBones } from "@/lib/bones/collect";
 import { useGameBones } from "@/lib/bones/useGameBones";
-import { GAME_WIN_BONE_BONUS } from "@/lib/bones/config";
+import { winBoneBonus as winBoneBonusFor } from "@/lib/bones/config";
+import { BOARD_SIZE_LABELS, sizeOfPuzzle } from "@/lib/sudoku/geometry";
 import { ChevronLeftIcon, PlayIcon } from "@/components/icons";
 import type { RoomChatReturn } from "@/lib/liveblocks/useRoomChat";
 import type { GameController } from "@/lib/game/store";
@@ -147,6 +148,7 @@ export function GameScreen({
     prevMistakesRef.current = snapshot.mistakes;
   }, [snapshot.mistakes, isDailyPenalty]);
 
+  const boardSize = sizeOfPuzzle(snapshot.puzzle);
   const counts = useMemo(
     () => digitCounts(snapshot.puzzle, snapshot.solution, snapshot.cells),
     [snapshot.puzzle, snapshot.solution, snapshot.cells],
@@ -170,6 +172,7 @@ export function GameScreen({
   const computedFinal = solved
     ? finalScore({
         difficulty: snapshot.difficulty,
+        size: boardSize,
         elapsedSeconds: elapsed,
         mistakes: snapshot.mistakes,
         hintsUsed: snapshot.hintsUsed,
@@ -179,18 +182,19 @@ export function GameScreen({
   // Notify parent once when finished.
   const winBoneBonus = useMemo(() => {
     if (!solved) return 0;
-    if (mode === "single") return GAME_WIN_BONE_BONUS;
-    if (mode === "coop") return GAME_WIN_BONE_BONUS;
+    const bonus = winBoneBonusFor(boardSize);
+    if (mode === "single") return bonus;
+    if (mode === "coop") return bonus;
     if (mode === "competitive" && opponent) {
       if (snapshot.lostRole) {
-        return snapshot.lostRole !== me.role ? GAME_WIN_BONE_BONUS : 0;
+        return snapshot.lostRole !== me.role ? bonus : 0;
       }
       const myCount = contrib[me.role];
       const oppCount = contrib[opponent.role];
-      return myCount > oppCount ? GAME_WIN_BONE_BONUS : 0;
+      return myCount > oppCount ? bonus : 0;
     }
     return 0;
-  }, [solved, mode, opponent, contrib, me.role, snapshot.lostRole]);
+  }, [solved, mode, opponent, contrib, me.role, snapshot.lostRole, boardSize]);
 
   const finishReported = useRef(false);
   const startReported = useRef(false);
@@ -216,12 +220,14 @@ export function GameScreen({
     trackGameStart({
       mode: finishAnalyticsMode,
       difficulty: snapshot.difficulty,
+      size: boardSize,
     });
   }, [
     snapshot.puzzle,
     snapshot.startedAt,
     snapshot.status,
     snapshot.difficulty,
+    boardSize,
     finishAnalyticsMode,
     countingDown,
   ]);
@@ -237,6 +243,7 @@ export function GameScreen({
       mode: finishAnalyticsMode,
       solved,
       difficulty: snapshot.difficulty,
+      size: boardSize,
       elapsedSeconds: elapsed,
       mistakes: snapshot.mistakes,
     });
@@ -278,7 +285,9 @@ export function GameScreen({
     function onKey(e: KeyboardEvent) {
       if (snapshot.status !== "playing") return;
       if (snapshot.startedAt != null && snapshot.startedAt > Date.now()) return;
-      if (e.key >= "1" && e.key <= "9") controller.inputDigit(Number(e.key));
+      if (e.key >= "1" && e.key <= String(boardSize)) {
+        controller.inputDigit(Number(e.key));
+      }
       else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") {
         e.preventDefault();
         controller.undo();
@@ -286,7 +295,7 @@ export function GameScreen({
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [controller, snapshot.status]);
+  }, [controller, snapshot.status, boardSize]);
 
   return (
     <div
@@ -360,7 +369,11 @@ export function GameScreen({
 
       <div className="px-4">
         <StatsBar
-          difficultyLabel={DIFFICULTY_LABELS[snapshot.difficulty]}
+          difficultyLabel={
+            boardSize === 9
+              ? DIFFICULTY_LABELS[snapshot.difficulty]
+              : `${BOARD_SIZE_LABELS[boardSize]} ${DIFFICULTY_LABELS[snapshot.difficulty]}`
+          }
           mistakes={
             mode === "competitive"
               ? snapshot.mistakesByRole?.[me.role] ?? 0
@@ -443,6 +456,7 @@ export function GameScreen({
           chatUnread={chat?.unread}
         />
         <NumberPad
+          size={boardSize}
           counts={counts}
           disabled={done || locked}
           onInput={controller.inputDigit}

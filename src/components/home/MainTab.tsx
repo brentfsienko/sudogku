@@ -284,7 +284,9 @@ export function MainTab({
     setSetupOpen(false);
 
     if (result.kind === "solo") {
-      router.push(`/play?d=${result.difficulty}`);
+      router.push(
+        `/play?d=${result.difficulty}${result.size === 9 ? "" : `&s=${result.size}`}`,
+      );
       return;
     }
 
@@ -593,7 +595,7 @@ export function MainTab({
                   <PlayRow
                     icon={<PawIcon width={24} height={24} />}
                     title="Solo play"
-                    subtitle="Pick difficulty when you start"
+                    subtitle="Pick size and difficulty when you start"
                     onClick={openSoloSetup}
                   />
                   <PlayRow

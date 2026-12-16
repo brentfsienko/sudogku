@@ -7,6 +7,7 @@ import { loadDailyResultLocal } from "@/lib/daily/local";
 import { getDailyActiveId } from "@/lib/daily/puzzle";
 import { isSoloFinished } from "@/lib/game/finishedSolo";
 import { STATS_UPDATED_EVENT } from "@/lib/stats/store";
+import type { BoardSize } from "@/lib/sudoku/geometry";
 
 export type DailyCompletion = {
   complete: boolean;
@@ -15,8 +16,11 @@ export type DailyCompletion = {
   loading: boolean;
 };
 
-function readLocal(dateStr: string): Omit<DailyCompletion, "loading"> {
-  const local = loadDailyResultLocal(dateStr);
+function readLocal(
+  dateStr: string,
+  size: BoardSize,
+): Omit<DailyCompletion, "loading"> {
+  const local = loadDailyResultLocal(dateStr, size);
   if (local) {
     return {
       complete: true,
@@ -24,7 +28,7 @@ function readLocal(dateStr: string): Omit<DailyCompletion, "loading"> {
       myTime: local.solved ? local.elapsedSeconds : null,
     };
   }
-  if (isSoloFinished(getDailyActiveId(dateStr))) {
+  if (isSoloFinished(getDailyActiveId(dateStr, size))) {
     return { complete: true, solved: null, myTime: null };
   }
   return { complete: false, solved: null, myTime: null };
@@ -34,9 +38,12 @@ function readLocal(dateStr: string): Omit<DailyCompletion, "loading"> {
  * Daily completion for this device, reconciled with Supabase so a solve on
  * phone/laptop shows as done on the other.
  */
-export function useDailyCompletion(dateStr: string): DailyCompletion {
+export function useDailyCompletion(
+  dateStr: string,
+  size: BoardSize = 9,
+): DailyCompletion {
   const [state, setState] = useState<DailyCompletion>(() => {
-    const local = readLocal(dateStr);
+    const local = readLocal(dateStr, size);
     return { ...local, loading: !local.complete };
   });
 
@@ -44,13 +51,13 @@ export function useDailyCompletion(dateStr: string): DailyCompletion {
     let cancelled = false;
 
     async function refresh() {
-      const local = readLocal(dateStr);
+      const local = readLocal(dateStr, size);
       setState((prev) => ({ ...prev, ...local, loading: prev.loading && !local.complete }));
 
-      const remote = await fetchMyDailyResult(dateStr);
+      const remote = await fetchMyDailyResult(dateStr, size);
       if (cancelled) return;
       if (remote) {
-        hydrateDailyFromRemote(dateStr, remote);
+        hydrateDailyFromRemote(dateStr, remote, size);
         setState({
           complete: true,
           solved: remote.solved,
@@ -59,7 +66,7 @@ export function useDailyCompletion(dateStr: string): DailyCompletion {
         });
         return;
       }
-      setState({ ...readLocal(dateStr), loading: false });
+      setState({ ...readLocal(dateStr, size), loading: false });
     }
 
     void refresh();
@@ -77,7 +84,7 @@ export function useDailyCompletion(dateStr: string): DailyCompletion {
       window.removeEventListener("focus", onStats);
       document.removeEventListener("visibilitychange", onVis);
     };
-  }, [dateStr]);
+  }, [dateStr, size]);
 
   return state;
 }

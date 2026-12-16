@@ -3,7 +3,8 @@ import {
   type ActiveSoloSave,
 } from "@/lib/game/activeSolo";
 import { DIFFICULTIES, type Difficulty } from "@/lib/game/types";
-import { GAME_WIN_BONE_BONUS } from "@/lib/bones/config";
+import { winBoneBonus } from "@/lib/bones/config";
+import type { BoardSize } from "@/lib/sudoku/geometry";
 import type { DogId, ExclusiveDogId } from "@/lib/theme/dogs";
 import { isExclusiveDogId, resolveDogId } from "@/lib/theme/dogs";
 import { coerceProfile } from "./profile";
@@ -15,6 +16,21 @@ export type { ActiveSoloSave };
 /** Max in-progress solo games synced per account (keeps user_data JSON reasonable). */
 export const MAX_ACTIVE_SOLOS = 10;
 
+/** Records for one small board size (4×4 or 6×6). */
+export type SizeRecord = {
+  played: number;
+  won: number;
+  bestTimeByDifficulty: Partial<Record<Difficulty, number>>;
+};
+
+export type SmallBoardSize = Exclude<BoardSize, 9>;
+
+/**
+ * Solo stats. played / won / totalSquares and the streak count every board
+ * size; the score, time and perfect-game records (and playsByDifficulty) are
+ * 9×9 only, so a 20-second 4×4 never becomes the "fastest solve". Small
+ * boards keep their own records in `bySize`.
+ */
 export type SoloStats = {
   played: number;
   won: number;
@@ -29,7 +45,14 @@ export type SoloStats = {
   bestTimeByDifficulty: Partial<Record<Difficulty, number>>;
   playsByDifficulty: Partial<Record<Difficulty, number>>;
   totalSquares: number;
+  /** 4×4 and 6×6 records, keyed "4" / "6". Missing on saves from before sizes. */
+  bySize?: Partial<Record<`${SmallBoardSize}`, SizeRecord>>;
 };
+
+/** Solo wins on 4×4 and 6×6 boards (already included in `won`). */
+export function smallBoardWins(solo: SoloStats): number {
+  return (solo.bySize?.["4"]?.won ?? 0) + (solo.bySize?.["6"]?.won ?? 0);
+}
 
 export type OpponentRecord = {
   name: string;
@@ -69,6 +92,8 @@ export type GameLog = {
   /** Correct cells filled by the player (all modes). */
   squares: number;
   difficulty: Difficulty;
+  /** Board size; missing means 9×9. */
+  size?: SmallBoardSize;
   score: number;
   opponentName?: string;
   opponentDogId?: string;
@@ -192,6 +217,38 @@ export function mergeHistory(a: GameLog[], b: GameLog[]): GameLog[] {
     : merged;
 }
 
+function mergeSizeRecord(
+  a: SizeRecord | undefined,
+  b: SizeRecord | undefined,
+): SizeRecord | undefined {
+  if (!a) return b;
+  if (!b) return a;
+  const bestTimeByDifficulty: SizeRecord["bestTimeByDifficulty"] = {
+    ...a.bestTimeByDifficulty,
+    ...b.bestTimeByDifficulty,
+  };
+  for (const d of DIFFICULTIES) {
+    const ta = a.bestTimeByDifficulty?.[d];
+    const tb = b.bestTimeByDifficulty?.[d];
+    if (ta != null && tb != null) bestTimeByDifficulty[d] = Math.min(ta, tb);
+  }
+  return {
+    played: Math.max(a.played, b.played),
+    won: Math.max(a.won, b.won),
+    bestTimeByDifficulty,
+  };
+}
+
+function mergeBySize(a: SoloStats, b: SoloStats): SoloStats["bySize"] {
+  if (!a.bySize && !b.bySize) return undefined;
+  const out: NonNullable<SoloStats["bySize"]> = {};
+  for (const key of ["4", "6"] as const) {
+    const merged = mergeSizeRecord(a.bySize?.[key], b.bySize?.[key]);
+    if (merged) out[key] = merged;
+  }
+  return out;
+}
+
 function mergeSoloStats(a: SoloStats, b: SoloStats): SoloStats {
   const bestTimeByDifficulty: SoloStats["bestTimeByDifficulty"] = {
     ...a.bestTimeByDifficulty,
@@ -231,6 +288,7 @@ function mergeSoloStats(a: SoloStats, b: SoloStats): SoloStats {
     bestTimeByDifficulty,
     playsByDifficulty,
     totalSquares: Math.max(a.totalSquares, b.totalSquares),
+    ...(a.bySize || b.bySize ? { bySize: mergeBySize(a, b) } : null),
   };
 }
 
@@ -782,6 +840,8 @@ export type SoloResult = {
   won: boolean;
   score: number;
   difficulty: Difficulty;
+  /** Board size; defaults to 9×9. */
+  size?: BoardSize;
   elapsedSeconds: number;
   mistakes: number;
   hintsUsed: number;
@@ -792,8 +852,10 @@ export type SoloResult = {
   daily?: boolean;
 };
 
-export function soloBoneAward(r: Pick<SoloResult, "won" | "bonesFound">): number {
-  return Math.max(0, r.bonesFound) + (r.won ? GAME_WIN_BONE_BONUS : 0);
+export function soloBoneAward(
+  r: Pick<SoloResult, "won" | "bonesFound" | "size">,
+): number {
+  return Math.max(0, r.bonesFound) + (r.won ? winBoneBonus(r.size) : 0);
 }
 
 export type MultiResult = {
@@ -816,14 +878,14 @@ export function multiBoneAward(r: MultiResult): number {
   const winBonus =
     r.mode === "coop"
       ? r.solved
-        ? GAME_WIN_BONE_BONUS
+        ? winBoneBonus(9)
         : 0
       : r.mode === "competitive" && r.mistakeLoss
         ? r.mistakeLoss === "opponent"
-          ? GAME_WIN_BONE_BONUS
+          ? winBoneBonus(9)
           : 0
         : r.mySquares > r.opponentSquares
-          ? GAME_WIN_BONE_BONUS
+          ? winBoneBonus(9)
           : 0;
   return Math.max(0, r.bonesFound) + winBonus;
 }
@@ -1040,6 +1102,29 @@ function applyPlayStreak(solo: SoloStats, now = Date.now()): SoloStats {
   return next;
 }
 
+function recordSmallBoard(
+  bySize: SoloStats["bySize"],
+  size: SmallBoardSize,
+  r: SoloResult,
+): NonNullable<SoloStats["bySize"]> {
+  const key = String(size) as `${SmallBoardSize}`;
+  const prev: SizeRecord = bySize?.[key] ?? {
+    played: 0,
+    won: 0,
+    bestTimeByDifficulty: {},
+  };
+  const best = prev.bestTimeByDifficulty[r.difficulty];
+  const next: SizeRecord = {
+    played: prev.played + 1,
+    won: prev.won + (r.won ? 1 : 0),
+    bestTimeByDifficulty:
+      r.won && (best == null || r.elapsedSeconds < best)
+        ? { ...prev.bestTimeByDifficulty, [r.difficulty]: r.elapsedSeconds }
+        : prev.bestTimeByDifficulty,
+  };
+  return { ...bySize, [key]: next };
+}
+
 /** Returns a new UserData with the solo game result merged in. */
 export function applySoloResult(data: UserData, r: SoloResult): UserData {
   let solo = applyPlayStreak({
@@ -1048,11 +1133,20 @@ export function applySoloResult(data: UserData, r: SoloResult): UserData {
     playsByDifficulty: { ...data.solo.playsByDifficulty },
   });
 
+  const size = r.size ?? 9;
   solo.played += 1;
-  solo.playsByDifficulty[r.difficulty] =
-    (solo.playsByDifficulty[r.difficulty] ?? 0) + 1;
+  solo.totalSquares += r.squaresFilled;
 
-  if (r.won) {
+  if (size !== 9) {
+    solo = { ...solo, bySize: recordSmallBoard(solo.bySize, size, r) };
+  } else {
+    solo.playsByDifficulty[r.difficulty] =
+      (solo.playsByDifficulty[r.difficulty] ?? 0) + 1;
+  }
+
+  if (r.won) solo.won += 1;
+
+  if (r.won && size === 9) {
     solo.won += 1;
     solo.totalScore += r.score;
     solo.bestScore = Math.max(solo.bestScore, r.score);
@@ -1067,8 +1161,6 @@ export function applySoloResult(data: UserData, r: SoloResult): UserData {
     if (r.mistakes === 0 && r.hintsUsed === 0) solo.perfectGames += 1;
   }
 
-  solo.totalSquares += r.squaresFilled;
-
   const history = appendHistory(data.history, {
     t: Date.now(),
     mode: "solo",
@@ -1077,11 +1169,12 @@ export function applySoloResult(data: UserData, r: SoloResult): UserData {
     mistakes: r.mistakes,
     squares: r.squaresFilled,
     difficulty: r.difficulty,
+    ...(size !== 9 ? { size } : null),
     score: r.score,
     daily: r.daily,
   });
 
-  const winBonus = r.won ? GAME_WIN_BONE_BONUS : 0;
+  const winBonus = r.won ? winBoneBonus(size) : 0;
   const boneDelta = r.bonesFound + winBonus;
   const bones = (data.bones ?? 0) + boneDelta;
 
@@ -1169,10 +1262,10 @@ export function applyMultiResult(data: UserData, r: MultiResult): UserData {
   const winBonus =
     r.mode === "coop"
       ? r.solved
-        ? GAME_WIN_BONE_BONUS
+        ? winBoneBonus(9)
         : 0
       : myWin && !tie
-        ? GAME_WIN_BONE_BONUS
+        ? winBoneBonus(9)
         : 0;
   const boneDelta = r.bonesFound + winBonus;
   const bones = (data.bones ?? 0) + boneDelta;

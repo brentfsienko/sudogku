@@ -17,6 +17,7 @@ import {
   MAX_MISTAKES,
   pickHintCell,
   relatedCells,
+  boardSizeOf,
   solutionDigit,
 } from "@/lib/game/engine";
 import type {
@@ -170,7 +171,7 @@ export function useLiveGame(opts: {
 
       // Only clear matching notes in the same row/col/box when the fill is correct.
       if (correct) {
-        for (const peer of relatedCells(index)) {
+        for (const peer of relatedCells(index, boardSizeOf(m.get("puzzle")))) {
           const peerCell = cells.get(String(peer));
           if (peerCell && peerCell.notes.includes(digit)) {
             cells.set(String(peer), {
@@ -223,7 +224,7 @@ export function useLiveGame(opts: {
         owner: role,
         correct: true,
       });
-      for (const peer of relatedCells(target)) {
+      for (const peer of relatedCells(target, boardSizeOf(m.get("puzzle")))) {
         const peerCell = cells.get(String(peer));
         if (peerCell && peerCell.notes.includes(digit)) {
           cells.set(String(peer), {

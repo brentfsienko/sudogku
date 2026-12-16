@@ -1,6 +1,7 @@
 import type { Difficulty } from "@/lib/game/types";
 import { isGiven } from "@/lib/game/engine";
-import { BONE_CELLS_BY_DIFFICULTY } from "./config";
+import { sizeOfPuzzle } from "@/lib/sudoku/geometry";
+import { boneCellCount } from "./config";
 
 /** Deterministic RNG from puzzle string. */
 function hashSeed(puzzle: string, difficulty: Difficulty): number {
@@ -25,10 +26,10 @@ export function pickBoneCellIndices(
   puzzle: string,
   difficulty: Difficulty,
 ): number[] {
-  const count = BONE_CELLS_BY_DIFFICULTY[difficulty];
+  const count = boneCellCount(difficulty, sizeOfPuzzle(puzzle));
   const rng = mulberry32(hashSeed(puzzle, difficulty));
   const candidates: number[] = [];
-  for (let i = 0; i < 81; i++) {
+  for (let i = 0; i < puzzle.length; i++) {
     if (isGiven(puzzle, i)) continue;
     candidates.push(i);
   }

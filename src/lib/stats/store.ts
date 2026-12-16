@@ -40,11 +40,11 @@ import {
   type SoloResult,
   type UserData,
 } from "./types";
-import { countCorrectPlaced } from "@/lib/game/engine";
+import { boardSizeOf, countCorrectPlaced } from "@/lib/game/engine";
 import { elapsedSeconds, type GameSnapshot } from "@/lib/game/store";
 import { saveDailyResultLocal } from "@/lib/daily/local";
 import { submitDailyResult } from "@/lib/daily/api";
-import { isStaleDailyActiveId } from "@/lib/daily/puzzle";
+import { isStaleDailyActiveId, parseDailyActiveId } from "@/lib/daily/puzzle";
 import { liveScore } from "@/lib/game/scoring";
 import { seedPup } from "@/lib/pup/hunger";
 
@@ -339,8 +339,10 @@ export async function abandonSoloGame(
   snapshot: GameSnapshot,
   opts?: { bonesFound?: number },
 ): Promise<void> {
-  const daily = activeId.startsWith("daily-");
-  const dateStr = daily ? activeId.slice("daily-".length) : null;
+  const dailyId = parseDailyActiveId(activeId);
+  const daily = dailyId != null;
+  const dateStr = dailyId?.dateStr ?? null;
+  const size = boardSizeOf(snapshot.puzzle);
   // If this game was already recorded (solved/quit elsewhere), only strip the
   // leftover active — don't overwrite a solved daily with "not solved".
   const shouldMarkDailyFail = Boolean(daily && dateStr && !isSoloFinished(activeId));
@@ -359,6 +361,7 @@ export async function abandonSoloGame(
       won: false,
       score,
       difficulty: snapshot.difficulty,
+      size,
       elapsedSeconds: elapsed,
       mistakes: snapshot.mistakes,
       hintsUsed: snapshot.hintsUsed,
@@ -370,8 +373,15 @@ export async function abandonSoloGame(
   );
 
   if (shouldMarkDailyFail && dateStr) {
-    saveDailyResultLocal(dateStr, 0, false);
-    await submitDailyResult(dateStr, elapsed, snapshot.mistakes, false);
+    saveDailyResultLocal(dateStr, 0, false, size);
+    await submitDailyResult(
+      dateStr,
+      elapsed,
+      snapshot.mistakes,
+      false,
+      undefined,
+      size,
+    );
   }
 }
 

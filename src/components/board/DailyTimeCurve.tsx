@@ -7,6 +7,7 @@ import {
   type DailyDistribution,
 } from "@/lib/daily/api";
 import { formatTime } from "@/lib/game/scoring";
+import type { BoardSize } from "@/lib/sudoku/geometry";
 
 const W = 320;
 const H = 132;
@@ -24,6 +25,8 @@ type Props = {
   dateStr: string;
   /** Your final daily time, penalties included (same as what was submitted). */
   mySeconds: number;
+  /** Board size of this daily (each size has its own curve). Defaults to 9×9. */
+  size?: BoardSize;
 };
 
 function normalPdf(x: number, mean: number, sd: number) {
@@ -40,22 +43,22 @@ function tickLabel(s: number) {
  * Normal curve fit to today's solved daily times, with a marker where you
  * landed. Right is faster. The percentage is from the actual times, not the fit.
  */
-export function DailyTimeCurve({ dateStr, mySeconds }: Props) {
+export function DailyTimeCurve({ dateStr, mySeconds, size = 9 }: Props) {
   // Preloaded data (e.g. from the leaderboard) renders right away.
   const [dist, setDist] = useState<DailyDistribution | null | "loading">(
-    () => peekDailyDistribution(dateStr, mySeconds) ?? "loading",
+    () => peekDailyDistribution(dateStr, mySeconds, size) ?? "loading",
   );
 
   useEffect(() => {
     let active = true;
     // Your own row is left out server-side, so the submit racing this is fine.
-    void fetchDailyDistribution(dateStr, mySeconds).then((d) => {
+    void fetchDailyDistribution(dateStr, mySeconds, size).then((d) => {
       if (active) setDist(d);
     });
     return () => {
       active = false;
     };
-  }, [dateStr, mySeconds]);
+  }, [dateStr, mySeconds, size]);
 
   if (dist === "loading") {
     return (

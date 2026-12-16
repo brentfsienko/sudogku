@@ -5,6 +5,11 @@ import { BoneIcon } from "@/components/BoneIcon";
 
 export type CellView = {
   index: number;
+  /** Board size: digits per row (4, 6 or 9). */
+  n: number;
+  /** Rows / columns in one box (2×2, 2×3 or 3×3). */
+  boxRows: number;
+  boxCols: number;
   value: number | null;
   given: boolean;
   notes: number[];
@@ -27,14 +32,33 @@ type Props = {
   onSelect: (index: number) => void;
 };
 
+/** Value font per board size: bigger cells get bigger digits. */
+const VALUE_FONT: Record<number, string> = {
+  4: "min(11vw, 3.2rem)",
+  6: "min(7.6vw, 2.2rem)",
+  9: "min(5.2vw, 1.5rem)",
+};
+
+/** Pencil-mark font per board size. */
+const NOTE_FONT: Record<number, string> = {
+  4: "min(4.6vw, 1.15rem)",
+  6: "min(3.4vw, 0.85rem)",
+  9: "min(2.4vw, 0.6rem)",
+};
+
 function CellInner({ cell, onSelect }: Props) {
-  const c = cell.index % 9;
-  const r = Math.floor(cell.index / 9);
+  const { n, boxRows, boxCols } = cell;
+  const c = cell.index % n;
+  const r = Math.floor(cell.index / n);
 
   const borderClasses = [
     "border-r border-b",
-    c % 3 === 2 && c !== 8 ? "border-r-2 border-r-[var(--grid-line-bold)]" : "",
-    r % 3 === 2 && r !== 8 ? "border-b-2 border-b-[var(--grid-line-bold)]" : "",
+    (c + 1) % boxCols === 0 && c !== n - 1
+      ? "border-r-2 border-r-[var(--grid-line-bold)]"
+      : "",
+    (r + 1) % boxRows === 0 && r !== n - 1
+      ? "border-b-2 border-b-[var(--grid-line-bold)]"
+      : "",
     c === 0 ? "border-l" : "",
     r === 0 ? "border-t" : "",
   ].join(" ");
@@ -81,26 +105,33 @@ function CellInner({ cell, onSelect }: Props) {
           style={{
             color: textColor,
             fontWeight: cell.given ? 800 : 700,
-            fontSize: "min(5.2vw, 1.5rem)",
+            fontSize: VALUE_FONT[n] ?? VALUE_FONT[9],
           }}
         >
           {cell.value}
         </span>
       ) : cell.notes.length > 0 ? (
-        <div className="grid h-full w-full grid-cols-3 grid-rows-3 p-[1px] text-[var(--muted)]">
-          {Array.from({ length: 9 }, (_, i) => i + 1).map((n) => {
-            const highlighted = cell.highlightNote === n && cell.notes.includes(n);
+        // Notes sit in a mini box shaped like the board's boxes: 2×2, 2×3, 3×3.
+        <div
+          className="grid h-full w-full p-[1px] text-[var(--muted)]"
+          style={{
+            gridTemplateColumns: `repeat(${boxCols}, minmax(0, 1fr))`,
+            gridTemplateRows: `repeat(${boxRows}, minmax(0, 1fr))`,
+          }}
+        >
+          {Array.from({ length: n }, (_, i) => i + 1).map((d) => {
+            const highlighted = cell.highlightNote === d && cell.notes.includes(d);
             return (
               <span
-                key={n}
+                key={d}
                 className="flex items-center justify-center leading-none"
                 style={{
-                  fontSize: "min(2.4vw, 0.6rem)",
+                  fontSize: NOTE_FONT[n] ?? NOTE_FONT[9],
                   fontWeight: highlighted ? 800 : 400,
                   color: highlighted ? "var(--foreground)" : undefined,
                 }}
               >
-                {cell.notes.includes(n) ? n : ""}
+                {cell.notes.includes(d) ? d : ""}
               </span>
             );
           })}

@@ -1,5 +1,11 @@
 import type { CellEntry } from "./types";
 import { stringToGrid } from "@/lib/sudoku/generator";
+import {
+  geometry,
+  geometryFor,
+  sizeOfPuzzle,
+  type BoardSize,
+} from "@/lib/sudoku/geometry";
 
 export const MAX_MISTAKES = 3;
 export const MAX_HINTS = 3;
@@ -20,42 +26,9 @@ export function nextMistakePenaltySeconds(currentMistakes: number): number {
 
 export type BoardCells = Record<number, CellEntry>;
 
-export function rowOf(index: number): number {
-  return Math.floor(index / 9);
-}
-export function colOf(index: number): number {
-  return index % 9;
-}
-export function boxOf(index: number): number {
-  return Math.floor(rowOf(index) / 3) * 3 + Math.floor(colOf(index) / 3);
-}
-
-function computeRelated(index: number): number[] {
-  const r = rowOf(index);
-  const c = colOf(index);
-  const br = Math.floor(r / 3) * 3;
-  const bc = Math.floor(c / 3) * 3;
-  const set = new Set<number>();
-  for (let i = 0; i < 9; i++) {
-    set.add(r * 9 + i);
-    set.add(i * 9 + c);
-  }
-  for (let dr = 0; dr < 3; dr++) {
-    for (let dc = 0; dc < 3; dc++) {
-      set.add((br + dr) * 9 + (bc + dc));
-    }
-  }
-  set.delete(index);
-  return [...set];
-}
-
-const RELATED: number[][] = Array.from({ length: 81 }, (_, i) =>
-  computeRelated(i),
-);
-
 /** Indices sharing a row/col/box with `index` (for highlighting). */
-export function relatedCells(index: number): number[] {
-  return RELATED[index];
+export function relatedCells(index: number, size: BoardSize): number[] {
+  return geometry(size).peers[index] ?? [];
 }
 
 /** Remove `digit` from notes in every cell that shares a row, column, or box. */
@@ -63,9 +36,10 @@ export function stripNoteFromPeers(
   cells: BoardCells,
   index: number,
   digit: number,
+  size: BoardSize,
 ): BoardCells {
   let next = cells;
-  for (const peer of relatedCells(index)) {
+  for (const peer of relatedCells(index, size)) {
     const peerCell = next[peer];
     if (peerCell && peerCell.notes.includes(digit)) {
       if (next === cells) next = { ...cells };
@@ -83,7 +57,7 @@ export function isGiven(puzzle: string, index: number): boolean {
   return ch !== "." && ch !== "0";
 }
 
-/** The correct digit (1-9) for a cell from the solution string. */
+/** The correct digit (1-n) for a cell from the solution string. */
 export function solutionDigit(solution: string, index: number): number {
   return Number(solution[index]);
 }
@@ -98,24 +72,16 @@ export function valueAt(
   return cells[index]?.value ?? null;
 }
 
-/** Count of each digit (1-9) already correctly placed on the board. */
+/** Count of each digit (1-n) already correctly placed on the board. */
 export function digitCounts(
   puzzle: string,
   solution: string,
   cells: BoardCells,
 ): Record<number, number> {
-  const counts: Record<number, number> = {
-    1: 0,
-    2: 0,
-    3: 0,
-    4: 0,
-    5: 0,
-    6: 0,
-    7: 0,
-    8: 0,
-    9: 0,
-  };
-  for (let i = 0; i < 81; i++) {
+  const { n, cells: total } = geometryFor(puzzle);
+  const counts: Record<number, number> = {};
+  for (let d = 1; d <= n; d++) counts[d] = 0;
+  for (let i = 0; i < total; i++) {
     const v = valueAt(puzzle, cells, i);
     if (v && v === solutionDigit(solution, i)) counts[v]++;
   }
@@ -128,7 +94,7 @@ export function isSolved(
   solution: string,
   cells: BoardCells,
 ): boolean {
-  for (let i = 0; i < 81; i++) {
+  for (let i = 0; i < puzzle.length; i++) {
     if (valueAt(puzzle, cells, i) !== solutionDigit(solution, i)) return false;
   }
   return true;
@@ -141,7 +107,7 @@ export function remainingCells(
   cells: BoardCells,
 ): number {
   let remaining = 0;
-  for (let i = 0; i < 81; i++) {
+  for (let i = 0; i < puzzle.length; i++) {
     if (isGiven(puzzle, i)) continue;
     if (valueAt(puzzle, cells, i) !== solutionDigit(solution, i)) remaining++;
   }
@@ -160,7 +126,7 @@ export function pickHintCell(
     valueAt(puzzle, cells, i) !== solutionDigit(solution, i);
 
   if (preferred != null && isWrong(preferred)) return preferred;
-  for (let i = 0; i < 81; i++) {
+  for (let i = 0; i < puzzle.length; i++) {
     if (isWrong(i)) return i;
   }
   return null;
@@ -177,7 +143,7 @@ export function cellContributions(
   cells: BoardCells,
 ): Record<string, number> & { total: number } {
   const result: Record<string, number> & { total: number } = { total: 0 };
-  for (let i = 0; i < 81; i++) {
+  for (let i = 0; i < puzzle.length; i++) {
     if (isGiven(puzzle, i)) continue;
     const entry = cells[i];
     if (!entry || !entry.correct || entry.value == null) continue;
@@ -191,12 +157,17 @@ export function cellContributions(
 /** Correct non-given cells the player has filled (for history / abandon). */
 export function countCorrectPlaced(puzzle: string, cells: BoardCells): number {
   let n = 0;
-  for (let i = 0; i < 81; i++) {
+  for (let i = 0; i < puzzle.length; i++) {
     if (isGiven(puzzle, i)) continue;
     const entry = cells[i];
     if (entry?.correct && entry.value != null) n++;
   }
   return n;
+}
+
+/** Board size (4 / 6 / 9) of a game, from its puzzle string. */
+export function boardSizeOf(puzzle: string): BoardSize {
+  return sizeOfPuzzle(puzzle);
 }
 
 /** Convenience: parse a puzzle string to a numeric grid. */

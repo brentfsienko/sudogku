@@ -8,6 +8,7 @@ import { BoneIcon } from "@/components/BoneIcon";
 import { DogAvatar } from "@/components/DogAvatar";
 import { playerColor } from "@/lib/theme/dogs";
 import { DailyTimeCurve } from "./DailyTimeCurve";
+import { sizeOfPuzzle } from "@/lib/sudoku/geometry";
 
 type Player = { name: string; dogId: string; role: PlayerRole };
 
@@ -141,7 +142,11 @@ export function ResultsOverlay({
         </div>
 
         {dailyDate && solved && (
-          <DailyTimeCurve dateStr={dailyDate} mySeconds={elapsedSeconds} />
+          <DailyTimeCurve
+            dateStr={dailyDate}
+            mySeconds={elapsedSeconds}
+            size={sizeOfPuzzle(snapshot.puzzle)}
+          />
         )}
 
         {opponent && (

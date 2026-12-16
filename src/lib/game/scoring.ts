@@ -1,4 +1,11 @@
 import type { Difficulty } from "./types";
+import type { BoardSize } from "@/lib/sudoku/geometry";
+
+/** Share of the 9×9 base points a smaller board is worth. */
+const SIZE_POINT_SCALE: Record<BoardSize, number> = { 4: 0.1, 6: 0.35, 9: 1 };
+
+/** Seconds over which the time bonus decays to zero, by board size. */
+const TIME_BONUS_WINDOW: Record<BoardSize, number> = { 4: 120, 6: 480, 9: 1200 };
 
 /** Base points awarded for completing a puzzle, by difficulty. */
 const BASE_POINTS: Record<Difficulty, number> = {
@@ -30,15 +37,20 @@ export function liveScore(opts: {
 /** Final score including a time bonus that decays as the solve takes longer. */
 export function finalScore(opts: {
   difficulty: Difficulty;
+  /** Board size; defaults to 9×9. */
+  size?: BoardSize;
   elapsedSeconds: number;
   mistakes: number;
   hintsUsed: number;
 }): number {
-  const base = BASE_POINTS[opts.difficulty];
-  // Time bonus: full base if solved in <3min, decaying to ~0 over ~20min.
+  const size = opts.size ?? 9;
+  const base = Math.round(BASE_POINTS[opts.difficulty] * SIZE_POINT_SCALE[size]);
+  // Time bonus: up to the base again, decaying to 0 over the size's window
+  // (20 min on 9×9, 8 min on 6×6, 2 min on 4×4).
+  const window = TIME_BONUS_WINDOW[size];
   const timeBonus = Math.max(
     0,
-    Math.round(base * (1 - Math.min(opts.elapsedSeconds, 1200) / 1200)),
+    Math.round(base * (1 - Math.min(opts.elapsedSeconds, window) / window)),
   );
   const penalties =
     opts.mistakes * MISTAKE_PENALTY + opts.hintsUsed * HINT_PENALTY;

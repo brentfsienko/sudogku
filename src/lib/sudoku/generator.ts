@@ -1,14 +1,16 @@
-import type { Difficulty } from "@/lib/game/types";
+import { clampDifficulty, type Difficulty } from "@/lib/game/types";
 import type { GeneratedPuzzle, Grid, GridString } from "./types";
 import { countSolutions, fillSolution } from "./solver";
+import type { BoardSize } from "./geometry";
 
-/** Target number of remaining clues per difficulty (lower = harder). */
-const CLUE_TARGETS: Record<Difficulty, number> = {
-  easy: 42,
-  medium: 35,
-  hard: 30,
-  expert: 26,
-  master: 23,
+/**
+ * Target number of remaining clues per size and difficulty (lower = harder).
+ * A 4×4 needs at least 4 clues and a 6×6 at least 8 for a unique solution.
+ */
+const CLUE_TARGETS: Record<BoardSize, Partial<Record<Difficulty, number>>> = {
+  4: { easy: 8, medium: 6 },
+  6: { easy: 20, medium: 16, hard: 13 },
+  9: { easy: 42, medium: 35, hard: 30, expert: 26, master: 23 },
 };
 
 export function gridToString(grid: Grid): GridString {
@@ -35,24 +37,28 @@ function shuffle<T>(arr: T[], rng: () => number): T[] {
  * and we have not removed past the clue target.
  */
 export function generatePuzzle(
-  difficulty: Difficulty,
+  requested: Difficulty,
   rng: () => number = Math.random,
+  size: BoardSize = 9,
 ): GeneratedPuzzle {
-  const solution: Grid = new Array(81).fill(0);
+  // Small boards offer fewer levels; ask for one they lack and get their hardest.
+  const difficulty = clampDifficulty(requested, size);
+  const cells = size * size;
+  const solution: Grid = new Array(cells).fill(0);
   fillSolution(solution, rng);
 
   const puzzle: Grid = [...solution];
-  const target = CLUE_TARGETS[difficulty];
+  const target = CLUE_TARGETS[size][difficulty] ?? 0;
 
   const positions = shuffle(
-    Array.from({ length: 81 }, (_, i) => i),
+    Array.from({ length: cells }, (_, i) => i),
     rng,
   );
 
-  let clues = 81;
+  let clues = cells;
   for (const pos of positions) {
     if (clues <= target) break;
-    const mirror = 80 - pos;
+    const mirror = cells - 1 - pos;
 
     const toRemove = pos === mirror ? [pos] : [pos, mirror];
     if (toRemove.some((p) => puzzle[p] === 0)) continue;
@@ -70,6 +76,7 @@ export function generatePuzzle(
 
   return {
     difficulty,
+    size,
     puzzle: gridToString(puzzle),
     solution: gridToString(solution),
     clues,

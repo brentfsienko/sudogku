@@ -22,7 +22,13 @@ import {
   TrophyIcon,
   UserIcon,
 } from "@/components/icons";
-import { DIFFICULTY_LABELS, GAME_MODE_LABELS, type Difficulty } from "@/lib/game/types";
+import {
+  DIFFICULTIES_BY_SIZE,
+  DIFFICULTY_LABELS,
+  GAME_MODE_LABELS,
+  type Difficulty,
+} from "@/lib/game/types";
+import { BOARD_SIZE_LABELS } from "@/lib/sudoku/geometry";
 import type { DogId } from "@/lib/theme/dogs";
 import { formatTime } from "@/lib/game/scoring";
 import { hasAuthIntroCompleted } from "@/lib/auth/onboarding";
@@ -57,6 +63,7 @@ import {
   hasCompletedFirstGame,
   lifetimeSquares,
   liveStreak,
+  smallBoardWins,
   type GameLog,
   type MultiStats,
   type OpponentRecord,
@@ -710,8 +717,10 @@ function SoloSection({ solo }: { solo: SoloStats }) {
   const won = solo.won;
   const losses = Math.max(0, played - won);
   const winPct = played > 0 ? Math.round((won / played) * 100) : 0;
-  const avgScore = won > 0 ? Math.round(solo.totalScore / won) : 0;
-  const avgSolve = won > 0 ? Math.round(solo.totalSolveSeconds / won) : 0;
+  // Score and time totals are 9×9 only, so average them over 9×9 wins.
+  const bigWon = Math.max(0, won - smallBoardWins(solo));
+  const avgScore = bigWon > 0 ? Math.round(solo.totalScore / bigWon) : 0;
+  const avgSolve = bigWon > 0 ? Math.round(solo.totalSolveSeconds / bigWon) : 0;
 
   const favorite = DIFFICULTY_ORDER.reduce<{ d: Difficulty; n: number } | null>(
     (best, d) => {
@@ -779,7 +788,7 @@ function SoloSection({ solo }: { solo: SoloStats }) {
             label: "Fastest",
           },
           {
-            value: won > 0 ? formatTime(avgSolve) : "--:--",
+            value: bigWon > 0 ? formatTime(avgSolve) : "--:--",
             label: "Avg Time",
           },
           {
@@ -824,9 +833,49 @@ function SoloSection({ solo }: { solo: SoloStats }) {
           );
         })}
       </div>
+
+      {SMALL_SIZES.map((size) => {
+        const rec = solo.bySize?.[String(size) as "4" | "6"];
+        if (!rec || rec.played === 0) return null;
+        return (
+          <div key={size} className="flex flex-col gap-2.5 pt-1">
+            <div className="flex items-center gap-1.5 text-[var(--muted)]">
+              <ClockIcon width={15} height={15} />
+              <span className="text-xs font-bold uppercase tracking-wide">
+                {BOARD_SIZE_LABELS[size]} Best Times
+              </span>
+              <span className="ml-auto text-[11px] font-semibold text-[var(--muted)]">
+                {rec.won}/{rec.played} solved
+              </span>
+            </div>
+            {DIFFICULTIES_BY_SIZE[size].map((d) => {
+              const t = rec.bestTimeByDifficulty?.[d];
+              return (
+                <div
+                  key={d}
+                  className="flex items-center gap-3 border-b border-[var(--border)] pb-2 last:border-b-0"
+                >
+                  <span
+                    className="h-2.5 w-2.5 rounded-full"
+                    style={{ backgroundColor: DIFFICULTY_COLORS[d] }}
+                  />
+                  <span className="text-sm font-semibold text-[var(--foreground)]">
+                    {DIFFICULTY_LABELS[d]}
+                  </span>
+                  <span className="ml-auto font-display font-bold text-[var(--foreground)]">
+                    {t != null ? formatTime(t) : "--:--"}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        );
+      })}
     </section>
   );
 }
+
+const SMALL_SIZES = [4, 6] as const;
 
 function CoopSection({ multi }: { multi: MultiStats }) {
   const coop = coopWinLoss(multi);
