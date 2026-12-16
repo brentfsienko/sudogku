@@ -15,6 +15,7 @@ import {
 import { AddFriendSheet } from "@/components/home/AddFriendSheet";
 import { TabScreenHeader } from "@/components/home/TabScreenHeader";
 import { DailyLeaderboard } from "@/components/home/DailyLeaderboard";
+import type { BoardSize } from "@/lib/sudoku/geometry";
 import { getPSTDate } from "@/lib/daily/puzzle";
 import { useDailySizesCompletion } from "@/lib/daily/useDailySizes";
 import { ChevronRightIcon, SearchIcon, UserPlusIcon } from "@/components/icons";
@@ -46,11 +47,19 @@ type Props = {
   userData: UseUserData;
   onSignIn: () => void;
   initialSubTab?: SubTab;
+  /** Board size the Daily leaderboard opens on. */
+  initialDailySize?: BoardSize;
   /** Passed from the root so presence is tracked even when this tab isn't active. */
   onlineIds?: Set<string>;
 };
 
-export function FriendsTab({ userData, onSignIn, initialSubTab, onlineIds = new Set() }: Props) {
+export function FriendsTab({
+  userData,
+  onSignIn,
+  initialSubTab,
+  initialDailySize,
+  onlineIds = new Set(),
+}: Props) {
   const router = useRouter();
   const online = useOnline();
   const searchRef = useRef<HTMLInputElement>(null);
@@ -199,8 +208,10 @@ export function FriendsTab({ userData, onSignIn, initialSubTab, onlineIds = new 
           </button>
         )}
         <DailyLeaderboard
+          key={initialDailySize ?? 9}
           friends={friends.friends}
           myId={userData.user?.id ?? ""}
+          initialSize={initialDailySize}
         />
       </div>
     );

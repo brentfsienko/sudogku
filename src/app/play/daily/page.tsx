@@ -38,15 +38,10 @@ import {
   ChevronLeftIcon,
   XCircleIcon,
 } from "@/components/icons";
-import { fetchMyDailyResult, submitDailyResult } from "@/lib/daily/api";
-import { DailyTimeCurve } from "@/components/board/DailyTimeCurve";
+import { submitDailyResult } from "@/lib/daily/api";
 import { saveDailyResultLocal } from "@/lib/daily/local";
 import { useDailyCompletion } from "@/lib/daily/useDailyCompletion";
-import { DailyLeaderboard } from "@/components/home/DailyLeaderboard";
 import { LoadingPaws } from "@/app/play/page";
-import { fetchFriends } from "@/lib/friends/api";
-import { getSupabase } from "@/lib/supabase/client";
-import type { Friend } from "@/lib/friends/types";
 import { useTrackRedditGameStart } from "@/lib/analytics/useTrackRedditGameStart";
 import { useIsClient } from "@/lib/hooks/useIsClient";
 
@@ -297,7 +292,11 @@ function DailyPicker() {
               <button
                 key={size}
                 type="button"
-                onClick={() => router.push(`/play/daily?s=${size}`)}
+                onClick={() =>
+                  router.push(
+                    c.complete ? dailyLeaderboardHref(size) : `/play/daily?s=${size}`,
+                  )
+                }
                 className="px-panel px-press flex w-full items-center gap-3 bg-white px-4 py-3 text-left"
               >
                 <div className="flex h-12 w-12 shrink-0 items-center justify-center bg-[var(--primary-soft)] font-pixel text-[11px] tracking-tighter text-[var(--primary)]">
@@ -348,30 +347,24 @@ function DailyClient() {
   return <DailySizeScreen key={raw} size={raw} />;
 }
 
+/** Friends tab, Daily leaderboard, with this board size selected. */
+function dailyLeaderboardHref(size: BoardSize): string {
+  return `/?tab=friends&sub=daily&s=${size}`;
+}
+
 function DailySizeScreen({ size }: { size: BoardSize }) {
   const router = useRouter();
   const dateStr = getPSTDate();
   const activeId = getDailyActiveId(dateStr, size);
 
   const [wallet, setWallet] = useState({ streak: 0, bones: 0 });
-  const [userId, setUserId] = useState<string | null>(null);
-  const [friends, setFriends] = useState<Friend[]>([]);
   const { complete, loading: checkingDone } = useDailyCompletion(dateStr, size);
   const [gate, setGate] = useState<"wait" | "play" | "done">("wait");
-  const [myTime, setMyTime] = useState<number | null>(null);
 
-  // Reopening a finished daily lands on the leaderboard: show the time curve
-  // there too, from your saved result.
+  // Reopening a finished daily goes to the Friends tab leaderboard for its size.
   useEffect(() => {
-    if (gate !== "done") return;
-    let active = true;
-    void fetchMyDailyResult(dateStr, size).then((r) => {
-      if (active && r?.solved && r.elapsedSeconds > 0) setMyTime(r.elapsedSeconds);
-    });
-    return () => {
-      active = false;
-    };
-  }, [gate, dateStr, size]);
+    if (gate === "done") router.replace(dailyLeaderboardHref(size));
+  }, [gate, router, size]);
 
   useEffect(() => {
     if (gate !== "wait" || checkingDone) return;
@@ -382,16 +375,6 @@ function DailySizeScreen({ size }: { size: BoardSize }) {
     void loadUserData().then((d) => {
       setWallet({ streak: liveStreak(d.solo), bones: d.bones ?? 0 });
     });
-
-    void (async () => {
-      const session = await getSupabase()?.auth.getSession();
-      const uid = session?.data.session?.user?.id ?? null;
-      setUserId(uid);
-      if (uid) {
-        const f = await fetchFriends(uid);
-        setFriends(f);
-      }
-    })();
   }, []);
 
   useEffect(() => {
@@ -403,49 +386,8 @@ function DailySizeScreen({ size }: { size: BoardSize }) {
     return () => window.removeEventListener(STATS_UPDATED_EVENT, onStats);
   }, []);
 
-  if (gate === "wait") {
+  if (gate !== "play") {
     return <LoadingPaws />;
-  }
-
-  if (gate === "done") {
-    return (
-      <div className="flex min-h-dvh flex-1 flex-col items-center bg-[var(--background)] p-4 pt-safe">
-        <div className="w-full max-w-md pt-8">
-          <div className="mb-4 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <button
-                type="button"
-                onClick={() => router.push("/play/daily")}
-                className="flex h-9 w-9 items-center justify-center px-panel px-press bg-white text-[var(--paw)]"
-                aria-label="Back to daily sizes"
-              >
-                <ChevronLeftIcon width={22} height={22} />
-              </button>
-              <h1 className="font-pixel text-base text-[var(--foreground)] tracking-tighter">
-                Daily Leaderboard
-              </h1>
-            </div>
-            <button
-              onClick={() => router.push("/?tab=friends&sub=daily")}
-              className="text-sm font-semibold text-[var(--primary)]"
-            >
-              Done
-            </button>
-          </div>
-          {myTime != null && (
-            <div className="mb-4 px-panel bg-[var(--surface)] px-4 pb-4 pt-1">
-              <DailyTimeCurve dateStr={dateStr} mySeconds={myTime} size={size} />
-            </div>
-          )}
-          <DailyLeaderboard
-            friends={friends}
-            myId={userId ?? ""}
-            initialDate={dateStr}
-            initialSize={size}
-          />
-        </div>
-      </div>
-    );
   }
 
   return (
@@ -456,7 +398,7 @@ function DailySizeScreen({ size }: { size: BoardSize }) {
       streak={wallet.streak}
       savedBones={wallet.bones}
       onExit={() => router.push("/")}
-      onDone={() => router.push("/?tab=friends&sub=daily")}
+      onDone={() => router.push(dailyLeaderboardHref(size))}
     />
   );
 }

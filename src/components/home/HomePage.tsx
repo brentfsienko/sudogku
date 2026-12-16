@@ -28,7 +28,7 @@ import {
   GAME_MODE_LABELS,
   type Difficulty,
 } from "@/lib/game/types";
-import { BOARD_SIZE_LABELS } from "@/lib/sudoku/geometry";
+import { BOARD_SIZE_LABELS, isBoardSize, type BoardSize } from "@/lib/sudoku/geometry";
 import type { DogId } from "@/lib/theme/dogs";
 import { formatTime } from "@/lib/game/scoring";
 import { hasAuthIntroCompleted } from "@/lib/auth/onboarding";
@@ -85,6 +85,8 @@ export function HomePage() {
   const [tab, setTab] = useState<HomeTab>("main");
   // Which Friends sub-tab to show. Nav resets to "friends"; daily CTA sets "daily".
   const [friendsInitSubTab, setFriendsInitSubTab] = useState<"friends" | "daily">("friends");
+  // Board size the Daily leaderboard opens on (deep link ?s=4|6|9).
+  const [dailyLeaderboardSize, setDailyLeaderboardSize] = useState<BoardSize | undefined>();
   const [coachmarkStep, setCoachmarkStep] = useState<CoachmarkStep | null>(null);
   const [playReady, setPlayReady] = useState(false);
 
@@ -101,6 +103,8 @@ export function HomePage() {
 
     if (tabParam === "friends" && (subParam === "daily" || subParam === "friends")) {
       setFriendsInitSubTab(subParam);
+      const sizeParam = Number(params.get("s"));
+      if (subParam === "daily" && isBoardSize(sizeParam)) setDailyLeaderboardSize(sizeParam);
     }
     setTab(tabParam);
     window.history.replaceState(null, "", "/");
@@ -315,6 +319,7 @@ export function HomePage() {
                 userData={userData}
                 onSignIn={requestSignIn}
                 initialSubTab={friendsInitSubTab}
+                initialDailySize={dailyLeaderboardSize}
                 onlineIds={onlineIds}
               />
             </div>
