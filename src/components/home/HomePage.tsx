@@ -41,6 +41,7 @@ import {
 } from "@/lib/push/prompt";
 import { PushPermissionPrompt } from "@/components/pwa/PushPermissionPrompt";
 import { IosInstallCoach } from "@/components/pwa/IosInstallCoach";
+import { ReinstallIconPrompt } from "@/components/pwa/ReinstallIconPrompt";
 import { useOnline } from "@/lib/hooks/useOnline";
 import {
   getCoachmarkStep,
@@ -124,6 +125,7 @@ export function HomePage() {
   const push = usePushNotifications();
   const [showPushPrompt, setShowPushPrompt] = useState(false);
   const [installCoachFinished, setInstallCoachFinished] = useState(false);
+  const [reinstallPromptFinished, setReinstallPromptFinished] = useState(false);
 
   // Real-time toasts for friend requests and game invites
   const handleGameInvite = useCallback(
@@ -203,7 +205,7 @@ export function HomePage() {
   useEffect(() => {
     if (!playReady || signInGateOpen || coachmarkStep || userData.loading) return;
     if (!userData.user) return;
-    if (!installCoachFinished) return;
+    if (!installCoachFinished || !reinstallPromptFinished) return;
     if (!push.supported || push.permission !== "default" || push.subscribed) return;
     if (hasPushPromptBeenSeen()) return;
     setShowPushPrompt(true);
@@ -214,6 +216,7 @@ export function HomePage() {
     userData.loading,
     userData.user,
     installCoachFinished,
+    reinstallPromptFinished,
     push.supported,
     push.permission,
     push.subscribed,
@@ -249,6 +252,20 @@ export function HomePage() {
         }
         accountSeenPlatforms={userData.data?.installCoachSeenByPlatform}
         onFinished={() => setInstallCoachFinished(true)}
+      />
+      <ReinstallIconPrompt
+        ready={
+          playReady &&
+          !signInGateOpen &&
+          !coachmarkStep &&
+          !showPushPrompt &&
+          !userData.loading
+        }
+        signedIn={!!userData.user}
+        onSignIn={
+          online && userData.authConfigured ? () => setSignInGateOpen(true) : undefined
+        }
+        onFinished={() => setReinstallPromptFinished(true)}
       />
       <AppSplash ready={playReady} />
     <MobileAppRoot>
