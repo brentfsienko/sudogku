@@ -463,27 +463,64 @@ export async function recordMultiGame(
 }
 
 let activeSoloPersistTimer: ReturnType<typeof setTimeout> | null = null;
+let lastActiveSoloPersistAt = 0;
+
+/**
+ * Cloud copy of in-progress games, so another device can resume them. Every
+ * move already lands in this device's storage at once; the cloud gets at most
+ * one write per ACTIVE_SOLO_CLOUD_INTERVAL_MS, plus right away when the app is
+ * backgrounded.
+ */
+const ACTIVE_SOLO_CLOUD_INTERVAL_MS = 20_000;
 
 async function persistActiveSolosToAccount(): Promise<void> {
   if (finishLocks.size > 0) return;
   const uid = await currentUserId();
   if (!uid) return;
+  bindStorageScope(uid);
+  const local = loadLocal();
+  if (local.accountId && local.accountId !== uid) return;
+  lastActiveSoloPersistAt = Date.now();
   try {
-    const data = withDeviceActiveSolos(await loadForWrite());
-    await saveUserData(data);
+    // saveUserData merges the cloud copy and pins the server wallet itself,
+    // so there's no need to download the save first.
+    await saveUserData(withDeviceActiveSolos(local));
   } catch {
     // ignore — local actives still on device
   }
 }
 
+function flushActiveSolosNow(): void {
+  if (!activeSoloPersistTimer) return;
+  clearTimeout(activeSoloPersistTimer);
+  activeSoloPersistTimer = null;
+  void persistActiveSolosToAccount();
+}
+
 function schedulePersistActiveSolos(): void {
-  if (activeSoloPersistTimer) clearTimeout(activeSoloPersistTimer);
+  // Backgrounded: the OS may freeze or kill the tab before a timer runs.
+  if (typeof document !== "undefined" && document.visibilityState === "hidden") {
+    if (activeSoloPersistTimer) clearTimeout(activeSoloPersistTimer);
+    activeSoloPersistTimer = null;
+    void persistActiveSolosToAccount();
+    return;
+  }
+  // A write is already queued; it reads the latest local state when it runs.
+  if (activeSoloPersistTimer) return;
+  const wait = Math.max(
+    500,
+    lastActiveSoloPersistAt + ACTIVE_SOLO_CLOUD_INTERVAL_MS - Date.now(),
+  );
   activeSoloPersistTimer = setTimeout(() => {
     activeSoloPersistTimer = null;
     void persistActiveSolosToAccount();
-  }, 500);
+  }, wait);
 }
 
 if (typeof window !== "undefined") {
   window.addEventListener(ACTIVE_SOLO_UPDATED_EVENT, schedulePersistActiveSolos);
+  window.addEventListener("pagehide", flushActiveSolosNow);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") flushActiveSolosNow();
+  });
 }
