@@ -1,23 +1,24 @@
-import { createClient } from "@supabase/supabase-js";
 import { NextRequest, NextResponse } from "next/server";
+import { adminClient, requestPlayer } from "../shared";
 
 export const runtime = "nodejs";
 
-function adminClient() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
-  const key =
-    process.env.SUPABASE_SECRET_KEY ?? process.env.SUPABASE_SERVICE_ROLE_KEY ?? "";
-  return createClient(url, key, { auth: { persistSession: false } });
-}
-
 type SubscribeBody = {
-  userId: string;
   endpoint: string;
   p256dh: string;
   auth: string;
 };
 
-/** Save a push subscription for a user. */
+/** Notifications are only ever delivered to an https push service. */
+function isPushEndpoint(endpoint: unknown): endpoint is string {
+  return (
+    typeof endpoint === "string" &&
+    URL.canParse(endpoint) &&
+    new URL(endpoint).protocol === "https:"
+  );
+}
+
+/** Save this device's push subscription for the signed-in player. */
 export async function POST(request: NextRequest) {
   let body: SubscribeBody;
   try {
@@ -26,14 +27,19 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
   }
 
-  const { userId, endpoint, p256dh, auth } = body;
-  if (!userId || !endpoint || !p256dh || !auth) {
+  const { endpoint, p256dh, auth } = body;
+  if (!isPushEndpoint(endpoint) || !p256dh || !auth) {
     return NextResponse.json({ error: "Missing fields" }, { status: 400 });
+  }
+
+  const player = await requestPlayer(request);
+  if (!player) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   const sb = adminClient();
   const { error } = await sb.from("push_subscriptions").upsert(
-    { user_id: userId, endpoint, p256dh, auth },
+    { user_id: player.id, endpoint, p256dh, auth },
     { onConflict: "endpoint" },
   );
 
@@ -47,7 +53,7 @@ export async function POST(request: NextRequest) {
 
 type UnsubscribeBody = { endpoint: string };
 
-/** Remove a push subscription by endpoint (when the user unsubscribes). */
+/** Remove one of the signed-in player's own push subscriptions. */
 export async function DELETE(request: NextRequest) {
   let body: UnsubscribeBody;
   try {
@@ -61,10 +67,16 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ error: "Missing endpoint" }, { status: 400 });
   }
 
+  const player = await requestPlayer(request);
+  if (!player) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   const sb = adminClient();
   const { error } = await sb
     .from("push_subscriptions")
     .delete()
+    .eq("user_id", player.id)
     .eq("endpoint", endpoint);
 
   if (error) {

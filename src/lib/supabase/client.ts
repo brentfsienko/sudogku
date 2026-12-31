@@ -26,3 +26,9 @@ export function getSupabase(): SupabaseClient | null {
   }
   return cached;
 }
+
+/** Proves who's signed in to our own API routes; null when signed out. */
+export async function authHeader(): Promise<{ Authorization: string } | null> {
+  const session = (await getSupabase()?.auth.getSession())?.data.session;
+  return session ? { Authorization: `Bearer ${session.access_token}` } : null;
+}

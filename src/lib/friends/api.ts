@@ -1,16 +1,20 @@
 "use client";
 
-import { getSupabase } from "@/lib/supabase/client";
+import { authHeader, getSupabase } from "@/lib/supabase/client";
+import type { PushEvent } from "@/lib/push/types";
 
-type PushPayload = { title: string; body: string; url?: string; tag?: string };
-
-/** Fire-and-forget — sends a push notification to a user's registered devices. */
-async function sendPush(toUserId: string, payload: PushPayload): Promise<void> {
+/**
+ * Fire-and-forget: ask the server to notify the other player's devices about a
+ * request or invite you just created. It checks the row and writes the message.
+ */
+async function sendPush(event: PushEvent): Promise<void> {
   try {
+    const authorization = await authHeader();
+    if (!authorization) return;
     await fetch("/api/push/send", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ toUserId, ...payload }),
+      headers: { "Content-Type": "application/json", ...authorization },
+      body: JSON.stringify(event),
     });
   } catch {
     // Non-critical — swallow errors silently
@@ -262,12 +266,7 @@ export async function sendFriendRequest(
   if (error) return { ok: false, error: error.message };
 
   // Fire-and-forget push notification to the recipient
-  void sendPush(toUserId, {
-    title: "new friend request 🐾",
-    body: "someone wants to be your friend on sudogku",
-    url: "/",
-    tag: `friend-request-${fromUserId}`,
-  });
+  void sendPush({ kind: "friend-request", toUserId });
 
   return { ok: true };
 }
@@ -403,7 +402,6 @@ export async function createGameInvite(
   roomCode: string,
   mode: GameMode,
   difficulty: Difficulty,
-  hostName = "Someone",
 ): Promise<{ ok: boolean; error?: string }> {
   const sb = getSupabase();
   if (!sb) return { ok: false, error: "Not configured" };
@@ -433,20 +431,8 @@ export async function createGameInvite(
   });
   if (error) return { ok: false, error: error.message };
 
-  // Name the host by their saved profile, not whatever name the caller had
-  // cached, so a recent rename shows up in the invite.
-  const hostProfile = await fetchMyPublicProfile(hostId);
-  if (hostProfile?.username) hostName = hostProfile.username;
-
   // Fire-and-forget push notification to the guest
-  const modeLabel = mode === "coop" ? "co-op" : "head-to-head";
-  const confirmUrl = `/game/${roomCode}?confirm=1&from=${encodeURIComponent(hostName)}&m=${mode}&d=${difficulty}`;
-  void sendPush(guestId, {
-    title: `game invite from ${hostName} 🎮`,
-    body: `${hostName} invited you to a ${modeLabel} puzzle — tap to join!`,
-    url: confirmUrl,
-    tag: `game-invite-${roomCode}`,
-  });
+  void sendPush({ kind: "game-invite", toUserId: guestId, roomCode });
 
   return { ok: true };
 }

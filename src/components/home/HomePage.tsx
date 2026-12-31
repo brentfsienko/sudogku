@@ -253,7 +253,7 @@ export function HomePage() {
           onAllow={async () => {
             markPushPromptSeen();
             setShowPushPrompt(false);
-            if (userData.user) await push.subscribe(userData.user.id);
+            if (userData.user) await push.subscribe();
           }}
           onDismiss={() => {
             markPushPromptSeen();

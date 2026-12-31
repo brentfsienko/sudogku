@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { authHeader } from "@/lib/supabase/client";
 
 const VAPID_PUBLIC = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? "";
 
@@ -18,7 +19,8 @@ type State = {
 };
 
 export type UsePushNotifications = State & {
-  subscribe: (userId: string) => Promise<boolean>;
+  /** Register this device for the signed-in player. */
+  subscribe: () => Promise<boolean>;
   unsubscribe: () => Promise<void>;
 };
 
@@ -54,7 +56,7 @@ export function usePushNotifications(): UsePushNotifications {
     );
   }, []);
 
-  const subscribe = useCallback(async (userId: string): Promise<boolean> => {
+  const subscribe = useCallback(async (): Promise<boolean> => {
     if (!VAPID_PUBLIC) return false;
     try {
       const permission = await Notification.requestPermission();
@@ -74,8 +76,8 @@ export function usePushNotifications(): UsePushNotifications {
 
       const res = await fetch("/api/push/subscribe", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ userId, endpoint, p256dh: keys.p256dh, auth: keys.auth }),
+        headers: { "Content-Type": "application/json", ...(await authHeader()) },
+        body: JSON.stringify({ endpoint, p256dh: keys.p256dh, auth: keys.auth }),
       });
 
       if (!res.ok) return false;
@@ -96,7 +98,7 @@ export function usePushNotifications(): UsePushNotifications {
       await sub.unsubscribe();
       await fetch("/api/push/subscribe", {
         method: "DELETE",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...(await authHeader()) },
         body: JSON.stringify({ endpoint }),
       });
       setState((s) => ({ ...s, subscribed: false }));

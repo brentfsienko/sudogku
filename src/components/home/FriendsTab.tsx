@@ -55,7 +55,6 @@ export function FriendsTab({
   const router = useRouter();
   const online = useOnline();
   const searchRef = useRef<HTMLInputElement>(null);
-  const profile = userData.data?.profile ?? null;
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<PublicProfile[]>([]);
   const [searching, setSearching] = useState(false);
@@ -128,7 +127,6 @@ export function FriendsTab({
       code,
       result.mode,
       result.difficulty,
-      profile?.username ?? "Someone",
     );
     if (!res.ok) {
       setMsg(res.error ?? "Could not send invite");
