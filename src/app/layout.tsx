@@ -6,6 +6,7 @@ import { JsonLd } from "@/components/seo/JsonLd";
 import { ViewportHeightSync } from "@/components/layout/ViewportHeightSync";
 import { GoogleAdsTag } from "@/components/analytics/GoogleAdsTag";
 import { RedditPixel } from "@/components/analytics/RedditPixel";
+import { VisitTracker } from "@/components/analytics/VisitTracker";
 import {
   ROOT_METADATA,
   organizationJsonLd,
@@ -106,6 +107,8 @@ export default function RootLayout({
           }}
         />
         <Analytics />
+        {/* After Analytics: its effect sets up the queue this one sends to. */}
+        <VisitTracker />
       </body>
     </html>
   );

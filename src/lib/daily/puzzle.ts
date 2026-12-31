@@ -4,16 +4,16 @@ import { isSoloFinished } from "@/lib/game/finishedSolo";
 import { generateDailyPuzzle } from "./seed";
 
 /**
- * Returns the current PST/PDT calendar date as "YYYY-MM-DD".
+ * Returns the PST/PDT calendar date of a moment (default: now) as "YYYY-MM-DD".
  * Uses Intl.DateTimeFormat so it respects Daylight Saving Time.
  */
-export function getPSTDate(): string {
+export function getPSTDate(at: Date = new Date()): string {
   const parts = new Intl.DateTimeFormat("en-US", {
     timeZone: "America/Los_Angeles",
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
-  }).formatToParts(new Date());
+  }).formatToParts(at);
 
   const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
   return `${get("year")}-${get("month")}-${get("day")}`;

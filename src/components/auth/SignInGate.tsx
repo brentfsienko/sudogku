@@ -6,6 +6,7 @@ import { PawIcon } from "@/components/icons";
 import { markAuthIntroCompleted } from "@/lib/auth/onboarding";
 import { passwordsMatch } from "@/lib/auth/password";
 import { trackRedditSignUp } from "@/lib/analytics/reddit";
+import { trackSignUpStep, type SignUpSource } from "@/lib/analytics/signUp";
 import { useOnline } from "@/lib/hooks/useOnline";
 import type { UseUserData } from "@/lib/stats/useUserData";
 
@@ -15,11 +16,21 @@ type Props = {
   open: boolean;
   userData: UseUserData;
   onClose: () => void;
+  /** Form shown first. "signup" also words the dialog as saving progress. */
+  initialMode?: "signin" | "signup";
+  /** Where the dialog was opened from, for the sign-up funnel. */
+  source?: SignUpSource;
 };
 
-export function SignInGate({ open, userData, onClose }: Props) {
+export function SignInGate({
+  open,
+  userData,
+  onClose,
+  initialMode = "signin",
+  source = "home",
+}: Props) {
   const online = useOnline();
-  const [mode, setMode] = useState<Mode>("signin");
+  const [mode, setMode] = useState<Mode>(initialMode);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -40,7 +51,12 @@ export function SignInGate({ open, userData, onClose }: Props) {
     }
   }, [open, online, onClose]);
 
-  if (!open || !userData.authConfigured || userData.user || !online) return null;
+  const visible = open && userData.authConfigured && !userData.user && online;
+  useEffect(() => {
+    if (visible) trackSignUpStep("opened", source);
+  }, [visible, source]);
+
+  if (!visible) return null;
 
   async function submit() {
     if (!navigator.onLine) {
@@ -80,6 +96,7 @@ export function SignInGate({ open, userData, onClose }: Props) {
         return;
       }
       trackRedditSignUp();
+      trackSignUpStep("completed", source);
       if (res.needsConfirmation) {
         setInfo("Account created. Check your email to confirm, then sign in.");
         setMode("signin");
@@ -150,7 +167,9 @@ export function SignInGate({ open, userData, onClose }: Props) {
           <p className="mb-3 text-sm text-[var(--foreground)]">
             {mode === "forgot"
               ? "Enter your email and we'll send a reset link."
-              : "Sign in with email and password to sync stats and play with friends."}
+              : mode === "signup" && initialMode === "signup"
+                ? "It's free. Your streak, bones and pup come with you, on any device."
+                : "Sign in with email and password to sync stats and play with friends."}
           </p>
         )}
 
@@ -224,18 +243,20 @@ export function SignInGate({ open, userData, onClose }: Props) {
                 onClick={() => switchMode("signin")}
                 className="text-[var(--primary)] underline underline-offset-2"
               >
-                Back to sign in
+                {mode === "signup"
+                  ? "Already have an account? Sign in"
+                  : "Back to sign in"}
               </button>
             )}
           </div>
 
-          {mode === "signin" && (
+          {(mode === "signin" || initialMode === "signup") && (
             <button
               type="button"
               onClick={continueOnDevice}
               className="text-xs font-semibold text-[var(--muted)] underline underline-offset-2"
             >
-              Continue on this device
+              {initialMode === "signup" ? "Not now" : "Continue on this device"}
             </button>
           )}
         </div>

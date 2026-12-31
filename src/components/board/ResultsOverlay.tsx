@@ -8,6 +8,7 @@ import { BoneIcon } from "@/components/BoneIcon";
 import { DogAvatar } from "@/components/DogAvatar";
 import { playerColor } from "@/lib/theme/dogs";
 import { DailyTimeCurve } from "./DailyTimeCurve";
+import { SaveProgressOffer } from "./SaveProgressOffer";
 import { sizeOfPuzzle } from "@/lib/sudoku/geometry";
 
 type Player = { name: string; dogId: string; role: PlayerRole };
@@ -140,6 +141,13 @@ export function ResultsOverlay({
             </div>
           )}
         </div>
+
+        {/* Above the curve: a phone in Safari cuts the dialog off about here. */}
+        {mode === "single" && solved && (
+          <SaveProgressOffer
+            timeLabel={formatTime(elapsedSeconds).replace(/^0(?=\d:)/, "")}
+          />
+        )}
 
         {dailyDate && solved && (
           <DailyTimeCurve

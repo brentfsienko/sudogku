@@ -27,6 +27,7 @@ import {
   walletFromData,
 } from "./remote";
 import { getInstallPlatform, hasInstallCoachCompleted } from "@/lib/pwa/iosInstall";
+import { settleGuestProgress } from "@/lib/auth/guestProgress";
 import {
   applyMultiResult,
   applySoloResult,
@@ -116,11 +117,18 @@ function applyFinishedIdsToDevice(data: UserData): void {
   }
 }
 
+/**
+ * Account whose cloud save was read since the page loaded. Until then the
+ * local copy may be missing what the cloud has, so it must not replace it.
+ */
+let cloudReadUid: string | null = null;
+
 async function loadRemoteRetry(uid: string) {
   let loaded = await withTimeout(loadRemote(uid), 6000, { ok: false } as const);
   if (!loaded.ok) {
     loaded = await withTimeout(loadRemote(uid), 6000, { ok: false } as const);
   }
+  if (loaded.ok) cloudReadUid = uid;
   return loaded;
 }
 
@@ -152,6 +160,8 @@ export function loadUserDataLocal(): UserData {
 async function loadUserDataUncached(): Promise<UserData> {
   const uid = await currentUserId();
   bindStorageScope(uid);
+  // Just signed up: bring over what they did as a guest before anything loads.
+  if (uid) await settleGuestProgress(uid);
 
   let data = withDeviceActiveSolos(loadLocal());
   if (uid && data.accountId && data.accountId !== uid) {
@@ -202,7 +212,7 @@ export async function saveUserData(
   applyActiveSolosToDeviceCache(next);
   saveLocal(next);
   if (uid) {
-    const remote = opts.remoteFresh
+    const remote = opts.remoteFresh && cloudReadUid === uid
       ? ({ ok: true, data: null } as const)
       : await loadRemoteRetry(uid);
     if (remote.ok && remote.data) {
@@ -213,7 +223,8 @@ export async function saveUserData(
         !next.solo.lastPlayedDate &&
         next.solo.played === 0 &&
         (next.history?.length ?? 0) === 0;
-      if (empty) {
+      // Kept on this device; the next load merges it into the cloud copy.
+      if (empty || cloudReadUid !== uid) {
         if (typeof window !== "undefined") {
           window.dispatchEvent(new Event(STATS_UPDATED_EVENT));
         }

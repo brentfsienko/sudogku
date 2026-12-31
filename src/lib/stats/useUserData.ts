@@ -18,6 +18,7 @@ import type { ExclusiveDogId } from "@/lib/theme/dogs";
 import { coerceProfile } from "./profile";
 import type { Profile, UserData } from "./types";
 import { clearUnscopedUserStorage } from "@/lib/auth/clearUserStorage";
+import { stashGuestProgress } from "@/lib/auth/guestProgress";
 import { setStorageScopeUserId } from "@/lib/auth/storageScope";
 import {
   applyWallet,
@@ -206,11 +207,12 @@ export function useUserData(): UseUserData {
           // INITIAL_SESSION racing init(), or a TOKEN_REFRESHED. Nothing new.
           if (loadedUidRef.current === u.id) return;
           loadedUidRef.current = u.id;
-          // Switch to this account's scoped cache. Do not merge guest / other
-          // account localStorage into the new session.
+          // Switch to this account's scoped cache. Guest progress is set
+          // aside, not mixed in: loadUserData decides whether this account
+          // gets it (see guestProgress).
           if (event === "SIGNED_IN" && active) {
             setStorageScopeUserId(u.id);
-            clearUnscopedUserStorage();
+            stashGuestProgress(u.id);
             setLoading(true);
             dataRef.current = null;
             setData(null);

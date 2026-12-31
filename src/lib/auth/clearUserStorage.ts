@@ -23,7 +23,8 @@ const UNSCOPED_FIXED = [
   "floof-trivia-user",
 ];
 
-const DAILY_UNSCOPED = /^sudogku-daily-result-\d{4}-\d{2}-\d{2}$/;
+/** Every board size: the 9×9 has no suffix, the small ones add -s4 / -s6. */
+const DAILY_UNSCOPED = /^sudogku-daily-result-\d{4}-\d{2}-\d{2}(-s[46])?$/;
 
 export function clearUnscopedUserStorage(): void {
   if (typeof window === "undefined") return;
