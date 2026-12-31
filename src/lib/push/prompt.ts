@@ -21,3 +21,12 @@ export function markPushPromptSeen(): void {
     // ignore quota / private mode
   }
 }
+
+/** Ask this account again next time (their notifications were turned off here). */
+export function forgetPushPromptSeen(userId: string): void {
+  try {
+    window.localStorage.removeItem(`${SEEN_KEY}:${userId}`);
+  } catch {
+    // ignore private mode
+  }
+}

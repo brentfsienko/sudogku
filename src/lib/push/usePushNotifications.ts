@@ -21,10 +21,10 @@ type State = {
 export type UsePushNotifications = State & {
   /** Register this device for the signed-in player. */
   subscribe: () => Promise<boolean>;
-  unsubscribe: () => Promise<void>;
 };
 
-export function usePushNotifications(): UsePushNotifications {
+/** `userId` is who's signed in: signing out turns this device's notifications off. */
+export function usePushNotifications(userId: string | null): UsePushNotifications {
   const [state, setState] = useState<State>({
     supported: false,
     permission: "unknown",
@@ -42,19 +42,24 @@ export function usePushNotifications(): UsePushNotifications {
       return;
     }
 
-    setState((s) => ({
-      ...s,
-      supported: true,
-      permission: Notification.permission,
-    }));
-
-    // Check if already subscribed
+    // Reported together: "allowed but not subscribed" offers notifications, so
+    // it must not show while the subscription is still being looked up.
+    let current = true;
     navigator.serviceWorker.ready.then((reg) =>
       reg.pushManager.getSubscription().then((sub) => {
-        setState((s) => ({ ...s, subscribed: !!sub }));
+        if (!current) return;
+        setState({
+          supported: true,
+          permission: Notification.permission,
+          subscribed: !!sub,
+        });
       }),
     );
-  }, []);
+
+    return () => {
+      current = false;
+    };
+  }, [userId]);
 
   const subscribe = useCallback(async (): Promise<boolean> => {
     if (!VAPID_PUBLIC) return false;
@@ -89,23 +94,5 @@ export function usePushNotifications(): UsePushNotifications {
     }
   }, []);
 
-  const unsubscribe = useCallback(async () => {
-    try {
-      const reg = await navigator.serviceWorker.ready;
-      const sub = await reg.pushManager.getSubscription();
-      if (!sub) return;
-      const endpoint = sub.endpoint;
-      await sub.unsubscribe();
-      await fetch("/api/push/subscribe", {
-        method: "DELETE",
-        headers: { "Content-Type": "application/json", ...(await authHeader()) },
-        body: JSON.stringify({ endpoint }),
-      });
-      setState((s) => ({ ...s, subscribed: false }));
-    } catch (err) {
-      console.error("push unsubscribe:", err);
-    }
-  }, []);
-
-  return { ...state, subscribe, unsubscribe };
+  return { ...state, subscribe };
 }

@@ -58,6 +58,15 @@ export function SignInGate({
 
   if (!visible) return null;
 
+  // This dialog outlives being closed, so leave nothing for whoever opens it next.
+  function finish() {
+    setEmail("");
+    setPassword("");
+    setConfirmPassword("");
+    setStatus("idle");
+    onClose();
+  }
+
   async function submit() {
     if (!navigator.onLine) {
       setStatus("error");
@@ -74,7 +83,7 @@ export function SignInGate({
         toast.success("reset link sent — check your inbox 🐾", {
           duration: 5000,
         });
-        onClose();
+        finish();
       } else {
         setStatus("error");
         setError(res.error ?? "Something went wrong.");
@@ -106,14 +115,14 @@ export function SignInGate({
         return;
       }
       markAuthIntroCompleted();
-      onClose();
+      finish();
       return;
     }
 
     const res = await userData.signInWithPassword(email, password);
     if (res.ok) {
       markAuthIntroCompleted();
-      onClose();
+      finish();
     } else {
       setStatus("error");
       setError(res.error ?? "Sign in failed.");

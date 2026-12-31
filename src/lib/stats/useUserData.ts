@@ -20,6 +20,7 @@ import type { Profile, UserData } from "./types";
 import { clearUnscopedUserStorage } from "@/lib/auth/clearUserStorage";
 import { stashGuestProgress } from "@/lib/auth/guestProgress";
 import { setStorageScopeUserId } from "@/lib/auth/storageScope";
+import { turnOffDevicePush } from "@/lib/push/device";
 import {
   applyWallet,
   feedPupRemote,
@@ -181,6 +182,8 @@ export function useUserData(): UseUserData {
         setStorageScopeUserId(authUser.id);
         setUser(authUser);
       } else if (event === "SIGNED_OUT") {
+        // Also ends here when the session expired or another tab signed out.
+        void turnOffDevicePush(userRef.current?.id ?? null);
         loadedUidRef.current = null;
         userRef.current = null;
         setStorageScopeUserId(null);
@@ -510,6 +513,8 @@ export function useUserData(): UseUserData {
 
   const signOut = useCallback(async () => {
     const sb = getSupabase();
+    // First, while the session can still prove whose device this is.
+    await turnOffDevicePush(userRef.current?.id ?? null);
     setStorageScopeUserId(null);
     clearUnscopedUserStorage();
     if (sb) await sb.auth.signOut();

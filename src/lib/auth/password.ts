@@ -1,3 +1,6 @@
+import { getStorageScopeUserId } from "@/lib/auth/storageScope";
+import { turnOffDevicePush } from "@/lib/push/device";
+
 export function passwordsMatch(
   password: string,
   confirm: string,
@@ -48,6 +51,7 @@ export async function completePasswordReset(
 
   // End the recovery session in this browser tab (separate from the home-screen PWA).
   try {
+    await turnOffDevicePush(getStorageScopeUserId());
     await withTimeout(sb.auth.signOut(), 8_000, "Sign out timed out.");
   } catch {
     // Password was saved; ignore sign-out timeout.

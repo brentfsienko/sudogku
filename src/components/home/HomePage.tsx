@@ -36,6 +36,8 @@ import { hasAuthIntroCompleted } from "@/lib/auth/onboarding";
 import { useOnlineFriends } from "@/lib/friends/useOnlineFriends";
 import { useFriends, type UseFriends } from "@/lib/friends/useFriends";
 import { useNotifications } from "@/lib/friends/useNotifications";
+import { getStorageScopeUserId } from "@/lib/auth/storageScope";
+import { turnOffDevicePush } from "@/lib/push/device";
 import { usePushNotifications } from "@/lib/push/usePushNotifications";
 import {
   hasPushPromptBeenSeen,
@@ -141,7 +143,7 @@ export function HomePage() {
   const online = useOnline();
 
   // Push notification subscription
-  const push = usePushNotifications();
+  const push = usePushNotifications(userData.user?.id ?? null);
   const [showPushPrompt, setShowPushPrompt] = useState(false);
   const [installCoachFinished, setInstallCoachFinished] = useState(false);
   const [reinstallPromptFinished, setReinstallPromptFinished] = useState(false);
@@ -161,7 +163,7 @@ export function HomePage() {
     onFirstNotification: () => {
       if (
         push.supported &&
-        push.permission === "default" &&
+        push.permission !== "denied" &&
         !push.subscribed &&
         !hasPushPromptBeenSeen()
       ) {
@@ -221,11 +223,18 @@ export function HomePage() {
     online,
   ]);
 
+  // Signed out here before sign-out turned notifications off: do it now. The
+  // storage owner is only cleared by signing out, so a slow session is safe.
+  useEffect(() => {
+    if (userData.loading || userData.user || !push.subscribed) return;
+    if (getStorageScopeUserId() == null) void turnOffDevicePush(null);
+  }, [userData.loading, userData.user, push.subscribed]);
+
   useEffect(() => {
     if (!playReady || signInGateOpen || coachmarkStep || userData.loading) return;
     if (!userData.user) return;
     if (!installCoachFinished || !reinstallPromptFinished) return;
-    if (!push.supported || push.permission !== "default" || push.subscribed) return;
+    if (!push.supported || push.permission === "denied" || push.subscribed) return;
     if (hasPushPromptBeenSeen()) return;
     setShowPushPrompt(true);
   }, [
@@ -248,12 +257,12 @@ export function HomePage() {
         userData={userData}
         onClose={() => setSignInGateOpen(false)}
       />
-      {showPushPrompt && (
+      {showPushPrompt && userData.user && (
         <PushPermissionPrompt
           onAllow={async () => {
             markPushPromptSeen();
             setShowPushPrompt(false);
-            if (userData.user) await push.subscribe();
+            await push.subscribe();
           }}
           onDismiss={() => {
             markPushPromptSeen();
